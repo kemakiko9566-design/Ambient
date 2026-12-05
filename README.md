@@ -4,13 +4,13 @@ Windows 桌面灵动岛音乐播放器，基于 Tauri 2、React、TypeScript 和
 
 ## 在线预览（GitHub Pages）
 
-已配置 GitHub Actions 自动构建与发布 Web Preview，部署成功后地址为：
+Web Preview 线上入口：
 
-https://kemakiko9566-design.github.io/Ambient/
+[打开 Ambient](https://kemakiko9566-design.github.io/Ambient/)
 
-当前仓库为私有，GitHub 返回：`Your current plan does not support GitHub Pages for this repository.` 在线站点尚未发布。需要公开仓库或使用支持私有仓库 Pages 的套餐后才能启用。
+仓库已公开，GitHub Pages 使用 GitHub Actions 自动构建与发布。部署状态可在[Actions](https://github.com/kemakiko9566-design/Ambient/actions/workflows/pages.yml)查看。
 
-启用后在仓库 Settings → Pages 选择 GitHub Actions；推送到 main 或手动运行 Deploy Web Preview to GitHub Pages 即可部署。线上构建通过 AMBIENT_WEB_BASE=/Ambient/ 适配子路径；本地和 Tauri 构建默认使用相对资源路径。
+推送到 main 或手动运行 Deploy Web Preview to GitHub Pages 即可更新网站。线上构建通过 AMBIENT_WEB_BASE=/Ambient/ 适配子路径；本地和 Tauri 构建默认使用相对资源路径。
 
 在线预览支持音源管理、网络电台、本地文件导入和真实可视化。窗口拖动、置顶和系统文件路径恢复仅在 Tauri 桌面版生效。本地文件只保存在使用者的浏览器中，不上传到网站服务器。
 
