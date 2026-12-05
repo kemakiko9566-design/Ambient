@@ -1,0 +1,45 @@
+# Ambient
+
+Windows 桌面灵动岛音乐播放器，基于 Tauri 2、React、TypeScript 和 Canvas。
+
+## 开发
+
+```powershell
+npm install --cache .npm-cache
+npm run dev
+```
+
+打开 http://127.0.0.1:1420 查看浏览器预览。首次启动不自动播放；选择电台或本地音频开始播放。预览下可切换三种形态；拖动、置顶、系统文件选择和退出语义在 Tauri 中生效。
+
+```powershell
+npm test
+npm run build
+npm run tauri dev
+npm run tauri build
+```
+
+原生运行与 NSIS 打包需要 Rust MSVC 工具链、Visual Studio C++ Build Tools 和 WebView2。当前环境未发现 Rust/Cargo，原生验收尚未完成。
+
+## 架构
+
+- `src/audio.ts`：应用级唯一 HTMLAudioElement 和 AudioContext。播放器直接出声，`captureStream()` → MediaStreamAudioSourceNode → AnalyserNode 只负责分析，避免分析失败影响播放。目标 WebView2 的 captureStream 支持需要实测；不支持时明确显示分析不可用。
+- `src/window.ts`：单窗口尺寸、工作区定位、拖动和置顶；窗口调用按顺序执行。
+- `src/store.ts`：唯一播放状态和偏好；`src/library.ts`：轻量音源元数据、收藏、增删改、上次播放引用和旧数据迁移。不自动播放。
+- `src/localFiles.ts`：浏览器单个 IndexedDB 文件存储；桌面持久化所选路径，播放时按需读取并生成临时 URL。桌面通过 persisted-scope 插件恢复所选文件访问范围。
+- `src/SourceLibrary.tsx` 与 `src/libraryActions.ts`：紧凑列表、搜索、类型和收藏筛选、添加/编辑弹窗、删除确认及当前播放清理。多文件导入不自动播放。
+- `src/Visualizer.tsx`：真实时域波形 / 对数分组频谱，暂停保留真实采样并平滑衰减；默认 30 FPS，收缩 15 FPS，隐藏或不可见时停止调度，静止后停止循环。
+- `src/App.tsx`：三种形态、音源、错误、设置、键盘和浏览器预览。
+
+电台来自 SomaFM 的公开收听地址。播放兼容性及 CORS 取决于来源、网络和 WebView2；连接测试不等于长期稳定性验收。暂不支持 HLS、曲目元数据、播放列表、托盘或全局快捷键。
+
+完整计划和原生验收项见 `IMPLEMENTATION_PLAN.md`，产品基线见 `Ambient_Product_Docs_V1.0/`。
+
+## V1.1 音源管理
+
+“我的音源”是轻量个人收藏夹。网络电台支持名称和 URL 编辑；本地音频支持批量导入、名称编辑和移除。两种音源共用收藏、搜索、类型筛选和播放控制。移除只清理库记录与浏览器保存的副本，不删除用户原始文件。
+
+浏览器文件存储绑定当前站点和浏览器；清除站点数据或浏览器回收存储后需重新导入。原生路径绑定本机；文件移动、丢失或权限变化时需重新选择。实际解码能力取决于浏览器/WebView2，保存电台并不代表已验证可播放，只有实际 playing 事件代表播放成功。
+
+本轮交付、修改文件与验证限制见 `V1_1_DELIVERY.md`。
+
+界面已融入 Elsewhere 的毛玻璃胶囊与柔和双光球视觉。双光球由播放器真实音频能量驱动，复用现有 Canvas 和分析器；保留深色主题，不请求麦克风。迁移与验证说明见 `VISUAL_MIGRATION.md`。

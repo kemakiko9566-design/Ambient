@@ -1,0 +1,12 @@
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import { App } from './App';
+import './styles.css';
+import './library.css';
+import './elsewhere.css';
+import './typography.css';
+import { migratePreviousSource, restoreLastSource } from './library';
+import { useAmbient } from './store';
+migratePreviousSource();
+useAmbient.getState().set({ source: restoreLastSource(), status: 'idle' });
+ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>);
