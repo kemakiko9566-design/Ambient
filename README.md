@@ -21,7 +21,7 @@ npm install --cache .npm-cache
 npm run dev
 ```
 
-打开 http://127.0.0.1:1420 查看浏览器预览。首次启动不自动播放；选择电台或本地音频开始播放。预览下可切换三种形态；拖动、置顶、系统文件选择和退出语义在 Tauri 中生效。
+打开 http://127.0.0.1:1420 查看浏览器预览。首次启动不自动播放；选择电台或本地音频开始播放。迷你与收缩合并为一个胶囊状态：单击胶囊展开，再单击展开后的顶部主体收起。播放、设置、导航和音源操作互不触发形态切换。键盘聚焦主体后按 Enter 或空格同样可切换。点击岛外、Esc 或右上角收起按钮也恢复胶囊；桌面版展开后失去窗口焦点也收起，文件选择弹窗期间除外。拖动左侧标记或顶部拖动区可移动原生窗口，拖动结束不会误触展开或收起。保留柔和的尺寸过渡，减少动态效果时停用动画。
 
 ```powershell
 npm test
@@ -30,7 +30,9 @@ npm run tauri dev
 npm run tauri build
 ```
 
-原生运行与 NSIS 打包需要 Rust MSVC 工具链、Visual Studio C++ Build Tools 和 WebView2。当前环境未发现 Rust/Cargo，原生验收尚未完成。
+原生运行与 NSIS 打包需要 Rust MSVC 工具链、Visual Studio C++ Build Tools 和 WebView2。当前本机已有 WebView2，但缺少 Rust/Cargo 与 MSVC，不能直接在本机编译。
+
+仓库提供 [Windows 桌面构建工作流](https://github.com/kemakiko9566-design/Ambient/actions/workflows/windows.yml)，应用代码推送到 main 后自动在 GitHub 的 Windows 环境构建，也可手动触发。成功后在运行页面的 Artifacts 下载 `Ambient-Windows-x64`（可执行文件）或 `Ambient-Windows-x64-Installer`（NSIS 安装包）。应用为 Windows x64，使用 WebView2；安装包会处理 WebView2 运行时安装。构建产物暂未签名，原生播放、窗口和文件访问行为仍需在 Windows 上实测。
 
 ## 架构
 
@@ -42,7 +44,9 @@ npm run tauri build
 - `src/Visualizer.tsx`：真实时域波形 / 对数分组频谱，暂停保留真实采样并平滑衰减；默认 30 FPS，收缩 15 FPS，隐藏或不可见时停止调度，静止后停止循环。
 - `src/App.tsx`：三种形态、音源、错误、设置、键盘和浏览器预览。
 
-电台来自 SomaFM 的公开收听地址。播放兼容性及 CORS 取决于来源、网络和 WebView2；连接测试不等于长期稳定性验收。暂不支持 HLS、曲目元数据、播放列表、托盘或全局快捷键。
+“发现电台”通过 Radio Browser 的公开 API 联网获取电台，支持名称搜索、风格筛选、分页和刷新；没有内置电台列表。默认随机获取，名称搜索按热度排序。目录请求超时后尝试备用服务，失败时显示重试入口。仅展示目录检查正常的 HTTPS 非 HLS 音源，实际播放兼容性及 CORS 仍取决于来源、网络和 WebView2；目录检查不等于本机播放验收。暂不支持 HLS、曲目元数据、播放列表、托盘或全局快捷键。
+
+发现页的电台在播放或收藏后保存到“我的音源”，手动添加和本地导入也保存在这里。旧版本未编辑、未收藏的预置电台自动移除，已编辑或收藏的保留。目录请求只发送搜索条件，不上传个人音源或本地文件。
 
 完整计划和原生验收项见 `IMPLEMENTATION_PLAN.md`，产品基线见 `Ambient_Product_Docs_V1.0/`。
 

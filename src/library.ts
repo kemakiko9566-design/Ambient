@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { stations, validateRadioUrl } from './sources';
+import { validateRadioUrl } from './sources';
 import type { LocalSource, RadioSource, Source } from './types';
 
 interface LibraryState {
@@ -27,7 +27,7 @@ export function filterSources(sources: Source[], query: string, kind: 'all' | 'r
 
 // One small JSON record for metadata. Audio bytes stay out of localStorage.
 export const useLibrary = create<LibraryState>()(persist((set, get) => ({
-  sources: stations.map((source) => ({ ...source })), lastSourceId: null,
+  sources: [], lastSourceId: null,
   add: (source) => set((state) => ({ sources: state.sources.some((item) => item.id === source.id) ? state.sources : [...state.sources, source] })),
   update: (id, changes) => {
     const source = get().sources.find((item) => item.id === id);
@@ -42,7 +42,17 @@ export const useLibrary = create<LibraryState>()(persist((set, get) => ({
   favorite: (id) => set((state) => ({ sources: state.sources.map((item) => item.id === id ? { ...item, isFavorite: !item.isFavorite, updatedAt: Date.now() } : item) })),
   remove: (id) => set((state) => ({ sources: state.sources.filter((item) => item.id !== id), lastSourceId: state.lastSourceId === id ? null : state.lastSourceId })),
   remember: (id) => set({ lastSourceId: id }),
-}), { name: 'ambient-source-library-v1', partialize: ({ sources, lastSourceId }) => ({ sources, lastSourceId }) }));
+}), {
+  name: 'ambient-source-library-v1', version: 1,
+  migrate: (persisted) => {
+    const saved = persisted as Pick<LibraryState, 'sources' | 'lastSourceId'>;
+    // Remove untouched defaults from the previous release; keep user edits and favorites.
+    const sources = saved.sources.filter((source) => !(source.kind === 'radio' &&
+      source.createdAt === 1796342400000 && source.updatedAt === source.createdAt && !source.isFavorite));
+    return { sources, lastSourceId: sources.some((source) => source.id === saved.lastSourceId) ? saved.lastSourceId : null };
+  },
+  partialize: ({ sources, lastSourceId }) => ({ sources, lastSourceId }),
+}));
 
 export function restoreLastSource(): Source | null {
   const library = useLibrary.getState();

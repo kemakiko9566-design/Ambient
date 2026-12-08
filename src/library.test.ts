@@ -9,6 +9,16 @@ vi.mock('./audio', () => ({ audioService: { stop: vi.fn() } }));
 vi.mock('./localFiles', () => ({ removeLocalFile: vi.fn(async () => {}) }));
 beforeEach(() => { localStorage.clear(); useLibrary.setState({ sources: [], lastSourceId: null }); useAmbient.getState().set({ source: null, status: 'idle' }); vi.clearAllMocks(); });
 describe('source library', () => {
+  it('removes old untouched defaults while preserving favorites, edits and user sources', async () => {
+    const seed = { ...newRadio('Old default', 'https://example.com/default'), createdAt: 1796342400000, updatedAt: 1796342400000 };
+    const favorite = { ...seed, id: 'favorite', isFavorite: true };
+    const edited = { ...seed, id: 'edited', updatedAt: seed.updatedAt + 1 };
+    const custom = newRadio('Custom', 'https://example.com/custom');
+    localStorage.setItem('ambient-source-library-v1', JSON.stringify({ version: 0, state: { sources: [seed, favorite, edited, custom], lastSourceId: seed.id } }));
+    await useLibrary.persist.rehydrate();
+    expect(useLibrary.getState().sources).toEqual([favorite, edited, custom]);
+    expect(restoreLastSource()).toBeNull();
+  });
   it('persists add, edit, favorite, last reference and remove', async () => {
     const source = newRadio('  Ambient test  ', 'https://example.com/live');
     useLibrary.getState().add(source); useLibrary.getState().favorite(source.id); useLibrary.getState().remember(source.id);

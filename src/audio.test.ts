@@ -136,7 +136,7 @@ describe('application audio lifetime', () => {
   });
   it('creates only one context across source and layout changes', async () => {
     const factory = vi.fn(function () { return new FakeContext(); }); vi.stubGlobal('AudioContext', factory);
-    await service.select(radio('a')); useAmbient.getState().set({ mode: 'mini', visualMode: 'spectrum' }); await service.select(radio('b'));
+    await service.select(radio('a')); useAmbient.getState().set({ mode: 'collapsed', visualMode: 'spectrum' }); await service.select(radio('b'));
     expect(factory).toHaveBeenCalledOnce(); expect(FakeAudio.instances).toHaveLength(1);
   });
 });

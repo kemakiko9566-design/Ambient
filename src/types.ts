@@ -1,4 +1,4 @@
-export type IslandMode = 'collapsed' | 'expanded' | 'mini';
+export type IslandMode = 'collapsed' | 'expanded';
 export type PlaybackStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
 export type VisualMode = 'waveform' | 'spectrum';
 interface SourceBase {

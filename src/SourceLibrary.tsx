@@ -8,6 +8,7 @@ import { deleteSource, editSource } from './libraryActions';
 import { importBrowserFiles, importNativeFiles } from './localFiles';
 import type { ImportResult } from './localFiles';
 import type { Source } from './types';
+import { RadioDiscovery } from './RadioDiscovery';
 
 function Dialog({ title, children, close }: { title: string; children: React.ReactNode; close: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -33,6 +34,7 @@ function Dialog({ title, children, close }: { title: string; children: React.Rea
   </div>;
 }
 export function SourceLibrary({ onPlay }: { onPlay: () => void }) {
+  const [view, setView] = useState<'discover' | 'library'>('discover');
   const { sources, favorite } = useLibrary();
   const { source: current, status } = useAmbient();
   const [kind, setKind] = useState<'all' | 'radio' | 'local'>('all');
@@ -74,7 +76,7 @@ export function SourceLibrary({ onPlay }: { onPlay: () => void }) {
     try {
       const source = dialog === 'edit' && target ? editSource(target.id, { name, ...(target.kind === 'radio' ? { url } : {}) }) : newRadio(name, url);
       if (dialog === 'add') useLibrary.getState().add(source);
-      setDialog(null); setError(''); notify(dialog === 'edit' ? '音源已更新。' : '电台已添加，播放后确认音源可用。');
+      setDialog(null); setView('library'); setError(''); notify(dialog === 'edit' ? '音源已更新。' : '电台已添加，播放后确认音源可用。');
       if (playAfter) { void audioService.select(source.id); onPlay(); }
     } catch (failure) { setError(failure instanceof Error ? failure.message : '保存失败。'); }
   }
@@ -84,7 +86,7 @@ export function SourceLibrary({ onPlay }: { onPlay: () => void }) {
       notify(`${result.added ? `已导入 ${result.added} 个文件。` : ''}${result.duplicates ? `已跳过 ${result.duplicates} 个重复文件。` : ''}`);
     }
     if (result.errors.length) setError(result.errors.join('\n'));
-    else if (result.added || result.duplicates) { setDialog(null); setKind('local'); setFavorites(false); setQuery(''); }
+    else if (result.added || result.duplicates) { setDialog(null); setView('library'); setKind('local'); setFavorites(false); setQuery(''); }
   }
   async function importFiles(files?: File[]) {
     if (operation.current) return;
@@ -103,7 +105,9 @@ export function SourceLibrary({ onPlay }: { onPlay: () => void }) {
   }
   const list = filterSources(sources, query, kind, favorites);
   return <div className="source-library">
-    <div className="section-title"><div><span className="eyebrow">LESS NOISE. MORE FLOW.</span><h2>我的音源</h2></div><button className="add-source icon-button" aria-label="添加音源" title="添加音源" onClick={() => { setName(''); setUrl(''); setError(''); setDialog('add'); }}><Plus size={19} /></button></div>
+    <div className="section-title"><div><span className="eyebrow">LESS NOISE. MORE FLOW.</span><h2>音源</h2></div><button className="add-source icon-button" aria-label="添加音源" title="添加音源" onClick={() => { setTarget(null); setName(''); setUrl(''); setError(''); setDialog('add'); }}><Plus size={19} /></button></div>
+    <div className="segmented source-views"><button className={view === 'discover' ? 'selected' : ''} aria-pressed={view === 'discover'} onClick={() => setView('discover')}>发现电台</button><button className={view === 'library' ? 'selected' : ''} aria-pressed={view === 'library'} onClick={() => setView('library')}>我的音源</button></div>
+    {view === 'discover' ? <RadioDiscovery onPlay={onPlay} /> : <>
     <input className="search" placeholder="搜索音源名称…" aria-label="搜索音源" value={query} onChange={(event) => setQuery(event.target.value)} />
     <div className="library-filters"><div className="type-filters" aria-label="音源类型筛选">{([{ value: 'all', label: '全部' }, { value: 'radio', label: '网络电台' }, { value: 'local', label: '本地音乐' }] as const).map(({ value, label }) => <button key={value} className={kind === value ? 'selected' : ''} aria-pressed={kind === value} onClick={() => setKind(value)}>{label}</button>)}</div><button className={`favorite-filter ${favorites ? 'selected' : ''}`} aria-pressed={favorites} title="我的收藏" onClick={() => setFavorites(!favorites)}><Heart size={12} fill={favorites ? 'currentColor' : 'none'} />我的收藏</button></div>
     <div className="library-list">
@@ -118,6 +122,7 @@ export function SourceLibrary({ onPlay }: { onPlay: () => void }) {
       })}
       {!list.length && <div className="library-empty"><Music2 size={24} /><strong>{!sources.length ? '留一点空间，给喜欢的声音' : query ? '没有找到匹配的音源' : favorites ? '还没有收藏的音源' : '这里还没有音源'}</strong><span>{query ? '换个名称试试。' : favorites ? '点击音源旁的心形图标，留住喜欢的声音。' : '添加一个电台，或导入你的本地音乐。'}</span>{!query && !favorites && <button className="text-action" onClick={() => { setName(''); setUrl(''); setDialog('add'); }}>+ 添加音源</button>}</div>}
     </div>
+    </>}
     {notice && <div className="library-notice" role="status">{notice}</div>}
     {dialog && <Dialog title={dialog === 'add' ? '添加音源' : dialog === 'edit' ? '编辑音源' : '移除音源'} close={close}>
       {dialog === 'delete' ? <><p className="delete-description">移除「{target?.name}」？</p><p className="dialog-note">只从我的音源中移除，原始音乐文件不会被删除。{current?.id === target?.id ? '当前播放将停止。' : ''}</p>{error && <p role="alert" className="form-error">{error}</p>}<div className="dialog-buttons"><button className="secondary-button" disabled={busy} onClick={close}>取消</button><button className="danger-button" disabled={busy} onClick={() => void confirmDelete()}>{busy ? '正在移除…' : '确认移除'}</button></div></> : <>

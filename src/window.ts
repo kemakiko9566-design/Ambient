@@ -4,7 +4,7 @@ import { getCurrentWindow, currentMonitor, primaryMonitor } from '@tauri-apps/ap
 import { useAmbient } from './store';
 import type { IslandMode } from './types';
 
-const sizes: Record<IslandMode, [number, number]> = { collapsed: [264, 78], mini: [204, 72], expanded: [444, 564] };
+const sizes: Record<IslandMode, [number, number]> = { collapsed: [264, 78], expanded: [444, 564] };
 let serial = Promise.resolve();
 export async function initializeWindow() {
   if (!isTauri()) return;
