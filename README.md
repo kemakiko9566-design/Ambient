@@ -34,6 +34,8 @@ npm run tauri build
 
 仓库提供 [Windows 桌面构建工作流](https://github.com/kemakiko9566-design/Ambient/actions/workflows/windows.yml)，应用代码推送到 main 后自动在 GitHub 的 Windows 环境构建，也可手动触发。成功后在运行页面的 Artifacts 下载 `Ambient-Windows-x64`（可执行文件）或 `Ambient-Windows-x64-Installer`（NSIS 安装包）。应用为 Windows x64，使用 WebView2；安装包会处理 WebView2 运行时安装。构建产物暂未签名，原生播放、窗口和文件访问行为仍需在 Windows 上实测。
 
+2026-12-08：[首次 Windows 构建成功](https://github.com/kemakiko9566-design/Ambient/actions/runs/48046976859)，对应应用代码提交 `4f099ac`，40 项测试通过。可执行文件与安装包已下载到本机 `desktop/` 文件夹，下载压缩包的 SHA-256 与 GitHub 构建记录一致。本机已启动应用并观察到胶囊、展开与收起状态；后续 UI 自动化遇到窗口尺寸与控件树不同步，音频播放和文件导入尚未完成原生实测。安装包尚未在本机安装。
+
 ## 架构
 
 - `src/audio.ts`：应用级唯一 HTMLAudioElement 和 AudioContext。播放器直接出声，`captureStream()` → MediaStreamAudioSourceNode → AnalyserNode 只负责分析，避免分析失败影响播放。目标 WebView2 的 captureStream 支持需要实测；不支持时明确显示分析不可用。
@@ -42,7 +44,7 @@ npm run tauri build
 - `src/localFiles.ts`：浏览器单个 IndexedDB 文件存储；桌面持久化所选路径，播放时按需读取并生成临时 URL。桌面通过 persisted-scope 插件恢复所选文件访问范围。
 - `src/SourceLibrary.tsx` 与 `src/libraryActions.ts`：紧凑列表、搜索、类型和收藏筛选、添加/编辑弹窗、删除确认及当前播放清理。多文件导入不自动播放。
 - `src/Visualizer.tsx`：真实时域波形 / 对数分组频谱，暂停保留真实采样并平滑衰减；默认 30 FPS，收缩 15 FPS，隐藏或不可见时停止调度，静止后停止循环。
-- `src/App.tsx`：三种形态、音源、错误、设置、键盘和浏览器预览。
+- `src/App.tsx`：胶囊与展开两种形态、音源、错误、设置、键盘和浏览器预览。
 
 “发现电台”通过 Radio Browser 的公开 API 联网获取电台，支持名称搜索、风格筛选、分页和刷新；没有内置电台列表。默认随机获取，名称搜索按热度排序。目录请求超时后尝试备用服务，失败时显示重试入口。仅展示目录检查正常的 HTTPS 非 HLS 音源，实际播放兼容性及 CORS 仍取决于来源、网络和 WebView2；目录检查不等于本机播放验收。暂不支持 HLS、曲目元数据、播放列表、托盘或全局快捷键。
 
