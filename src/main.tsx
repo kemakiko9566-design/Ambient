@@ -7,6 +7,7 @@ import './elsewhere.css';
 import './typography.css';
 import './mixer.css';
 import './preview.css';
+import './visual-control.css';
 import { migratePreviousSource, restoreLastSource } from './library';
 import { useAmbient } from './store';
 import { isTauri } from '@tauri-apps/api/core';

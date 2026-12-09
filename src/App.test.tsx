@@ -28,7 +28,7 @@ beforeEach(() => {
   HTMLElement.prototype.setPointerCapture = vi.fn();
   HTMLElement.prototype.hasPointerCapture = vi.fn(() => true);
   HTMLElement.prototype.releasePointerCapture = vi.fn();
-  useAmbient.getState().set({ mode: 'collapsed', status: 'idle', source: null, error: null });
+  useAmbient.getState().set({ mode: 'collapsed', status: 'idle', source: null, error: null, visualMode: 'spectrum' });
   container = document.createElement('div'); document.body.append(container);
   root = createRoot(container); act(() => root.render(<App />));
 });
@@ -42,6 +42,43 @@ afterEach(() => {
 const body = () => container.querySelector('.capsule-body')!;
 function click(target: Element) { act(() => target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))); }
 describe('island click interaction', () => {
+  it('switches visualization from the playing graphic without navigating or interrupting music', () => {
+    click(body());
+    act(() => useAmbient.getState().set({ status: 'playing' }));
+    expect([...container.querySelectorAll('nav button')].map((button) => button.textContent)).toEqual(['正在播放', '音源', '声音']);
+    const graphic = container.querySelector('.visual-trigger')!;
+    pointer(graphic, 'pointerdown'); pointer(graphic, 'pointermove', 15); pointer(graphic, 'pointerup', 15);
+    click(graphic);
+    click([...container.querySelectorAll('.visual-choices button')].find((button) => button.textContent === '波形')!);
+    expect(useAmbient.getState().visualMode).toBe('waveform');
+    expect(useAmbient.getState().status).toBe('playing');
+    expect(useAmbient.getState().mode).toBe('expanded');
+    expect(container.querySelector('.visual-choices')).toBeNull();
+    expect(document.activeElement).toBe(graphic);
+    expect(audioService.toggle).not.toHaveBeenCalled();
+    expect(dragWindow).not.toHaveBeenCalled();
+    click(graphic);
+    click([...container.querySelectorAll('.visual-choices button')].find((button) => button.textContent === '频谱')!);
+    expect(useAmbient.getState().visualMode).toBe('spectrum');
+  });
+  it('dismisses visual choices with Escape before collapsing the player', () => {
+    click(body()); click(container.querySelector('.visual-trigger')!);
+    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    expect(container.querySelector('.visual-choices')).toBeNull();
+    expect(useAmbient.getState().mode).toBe('expanded');
+    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    expect(useAmbient.getState().mode).toBe('collapsed');
+  });
+  it('closes visual choices on a second click or a click elsewhere inside the player', () => {
+    click(body());
+    const graphic = container.querySelector('.visual-trigger')!;
+    click(graphic); click(graphic);
+    expect(container.querySelector('.visual-choices')).toBeNull();
+    click(graphic); pointer(container.querySelector('.now-playing h1')!, 'pointerdown');
+    expect(container.querySelector('.visual-choices')).toBeNull();
+    expect(useAmbient.getState().mode).toBe('expanded');
+    expect(useAmbient.getState().visualMode).toBe('spectrum');
+  });
   it('opens the music library from the empty preview play button', () => {
     const choose = container.querySelector<HTMLButtonElement>('[aria-label="选择音乐并播放"]')!;
     expect(choose.disabled).toBe(false); click(choose);
