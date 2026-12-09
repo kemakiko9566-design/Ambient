@@ -47,7 +47,7 @@ describe('island click interaction', () => {
     expect(choose.disabled).toBe(false); click(choose);
     expect(useAmbient.getState().mode).toBe('expanded');
     expect([...container.querySelectorAll('nav button')].find((button) => button.textContent === '音源')?.classList.contains('active')).toBe(true);
-    expect(container.querySelector<HTMLElement>('main')?.style.getPropertyValue('--preview-scale')).toBe('2.5');
+    expect(container.querySelector<HTMLElement>('main')?.style.getPropertyValue('--preview-scale')).toBe('2');
   });
   it('expands with one click and closes with one click on the top', () => {
     expect(container.querySelector('.capsule-mode')).toBeNull();

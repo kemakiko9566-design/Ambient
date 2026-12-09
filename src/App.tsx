@@ -107,7 +107,7 @@ export function App() {
     onClickCapture: (event: React.MouseEvent) => { if (dragMoved.current && event.detail > 0) { event.preventDefault(); event.stopPropagation(); dragMoved.current = false; } },
   };
 
-  return <main className={`${isTauri() ? 'native' : 'preview'} ${state.mode === 'expanded' ? 'mode-expanded' : ''} ${state.reducedMotion || systemReduced ? 'reduce-motion' : ''}`} style={!isTauri() ? { '--preview-scale': previewScale } as React.CSSProperties : undefined}>
+  return <main className={`${isTauri() ? 'native' : 'preview'} ${state.mode === 'expanded' ? 'mode-expanded' : ''} ${state.reducedMotion || systemReduced ? 'reduce-motion' : ''}`} style={!isTauri() ? { '--preview-scale': previewScale * .8, '--preview-layout-scale': previewScale } as React.CSSProperties : undefined}>
     {!isTauri() && <div className="preview-intro"><div className="wordmark"><AmbientMark size={23} /><span>ambient</span><span className="preview-badge">WEB PREVIEW</span></div><p>留一点空间，给音乐。</p><span>桌面上的安静陪伴</span></div>}
     <section ref={panel} tabIndex={-1} aria-label="Ambient 音乐播放器" className={`island ${state.mode} elsewhere-glass`} {...dragProps} onClick={(event) => { if (state.mode === 'collapsed' && !(event.target as Element).closest('button, a, input')) expand(); }}>
       {state.mode !== 'expanded' ? <>
