@@ -37,6 +37,8 @@ export function App() {
   const panel = useRef<HTMLElement>(null);
   const dragOrigin = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const dragMoved = useRef(false);
+  const nativeDragging = useRef(false);
+  const dragCapture = useRef<Element | null>(null);
 
   useEffect(() => {
     void initializeWindow().catch(() => state.set({ error: '原生窗口初始化失败。' }));
@@ -65,49 +67,56 @@ export function App() {
     if (isTauri()) {
       void getCurrentWindow().onFocusChanged(({ payload: focused }) => {
         // Native file pickers opened by a dialog may temporarily take focus.
-        if (!focused && !panel.current?.querySelector('[role="dialog"]')) void changeMode('collapsed');
+        if (!focused && !nativeDragging.current && !dragOrigin.current && !panel.current?.querySelector('[role="dialog"]')) void changeMode('collapsed');
       }).then((cleanup) => { if (disposed) cleanup(); else unlisten = cleanup; }).catch(() => {});
     }
     return () => { disposed = true; unlisten?.(); document.removeEventListener('pointerdown', outside); };
   }, [state.mode]);
 
   const expand = () => { setTab('now'); void changeMode('expanded'); };
-  const toggleIsland = () => { if (state.mode === 'collapsed') expand(); else void changeMode('collapsed'); };
   async function quit() { audioService.stop(); if (isTauri()) await getCurrentWindow().close(); else state.set({ mode: 'collapsed', source: null }); }
   function beginDrag(event: React.PointerEvent) {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || event.isPrimary === false) return;
     dragMoved.current = false;
+    if ((event.target as Element).closest('button:not(.capsule-body):not(.island-toggle), input, textarea, select, a, [role="dialog"], [contenteditable="true"]')) return;
     dragOrigin.current = { x: event.clientX, y: event.clientY, moved: false };
-    event.currentTarget.setPointerCapture(event.pointerId);
+    // Capture on the original target so a normal click still reaches its button.
+    dragCapture.current = event.target as Element;
+    dragCapture.current.setPointerCapture(event.pointerId);
   }
   function moveDrag(event: React.PointerEvent) {
     const origin = dragOrigin.current;
     if (!origin || origin.moved) return;
-    if (Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 5) { origin.moved = true; dragMoved.current = true; void dragWindow().catch(() => state.set({ error: '窗口拖动失败。' })); }
+    if (Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 5) {
+      origin.moved = true; dragMoved.current = true; nativeDragging.current = true;
+      if (dragCapture.current?.hasPointerCapture(event.pointerId)) dragCapture.current.releasePointerCapture(event.pointerId);
+      dragCapture.current = null;
+      void dragWindow().catch(() => state.set({ error: '窗口拖动失败。' })).finally(() => { nativeDragging.current = false; dragOrigin.current = null; });
+    }
   }
   const dragProps = {
     onPointerDown: beginDrag, onPointerMove: moveDrag,
-    onPointerUp: () => { dragOrigin.current = null; },
-    onPointerCancel: () => { dragOrigin.current = null; dragMoved.current = true; },
-    onClick: (event: React.MouseEvent) => { event.stopPropagation(); if (!dragMoved.current) toggleIsland(); },
+    onPointerUp: () => { dragOrigin.current = null; dragCapture.current = null; },
+    onPointerCancel: () => { dragOrigin.current = null; dragCapture.current = null; dragMoved.current = true; },
+    onClickCapture: (event: React.MouseEvent) => { if (dragMoved.current && event.detail > 0) { event.preventDefault(); event.stopPropagation(); dragMoved.current = false; } },
   };
 
   return <main className={`${isTauri() ? 'native' : 'preview'} ${state.reducedMotion || systemReduced ? 'reduce-motion' : ''}`}>
     {!isTauri() && <div className="preview-intro"><div className="wordmark"><AmbientMark size={23} /><span>ambient</span><span className="preview-badge">WEB PREVIEW</span></div><p>留一点空间，给音乐。</p><span>桌面上的安静陪伴</span></div>}
-    <section ref={panel} tabIndex={-1} aria-label="Ambient 音乐播放器" className={`island ${state.mode} elsewhere-glass`} onClick={(event) => { if (state.mode === 'collapsed' && !(event.target as Element).closest('button, a, input, .island-handle')) expand(); }}>
+    <section ref={panel} tabIndex={-1} aria-label="Ambient 音乐播放器" className={`island ${state.mode} elsewhere-glass`} {...dragProps} onClick={(event) => { if (state.mode === 'collapsed' && !(event.target as Element).closest('button, a, input')) expand(); }}>
       {state.mode !== 'expanded' ? <>
-        <div className="island-handle" {...dragProps} title="拖动移动窗口"><AmbientMark size={19} aria-hidden="true" /></div>
+        <div className="island-handle" title="拖动移动窗口"><AmbientMark size={19} aria-hidden="true" /></div>
         <button className="capsule-body" onClick={expand} aria-label="展开播放器" title="点击展开" aria-expanded={false}><strong title={state.source?.name}>{state.source?.name ?? 'ambient'}</strong><span>{statusLabel[state.status]}</span></button>
         <Visualizer compact />
         <PlayButton />
       </> : <>
-        <header onClick={(event) => { if (!(event.target as Element).closest('button, .header-drag')) void changeMode('collapsed'); }} title="点击顶部收起"><button className="wordmark island-toggle" onClick={() => void changeMode('collapsed')} aria-label="收起播放器" aria-expanded={true}><AmbientMark size={19} /><span>ambient</span></button><div className="header-drag" {...dragProps} title="点击收起 · 拖动移动窗口"><GripHorizontal size={18} /></div><div className="header-actions"><IconButton icon={Settings2} label="设置" onClick={() => setTab('settings')} /><IconButton icon={ChevronDown} label="收起播放器" onClick={() => void changeMode('collapsed')} /></div></header>
+        <header onClick={(event) => { if (!(event.target as Element).closest('button')) void changeMode('collapsed'); }} title="点击顶部收起 · 拖动移动窗口"><button className="wordmark island-toggle" onClick={() => void changeMode('collapsed')} aria-label="收起播放器" aria-expanded={true}><AmbientMark size={19} /><span>ambient</span></button><div className="header-drag" title="点击收起 · 拖动移动窗口"><GripHorizontal size={18} /></div><div className="header-actions"><IconButton icon={Settings2} label="设置" onClick={() => setTab('settings')} /><IconButton icon={ChevronDown} label="收起播放器" onClick={() => void changeMode('collapsed')} /></div></header>
         <nav aria-label="播放器导航">{([{ id: 'now', label: '正在播放' }, { id: 'sources', label: '音源' }, { id: 'visualizer', label: '可视化' }] as const).map((item) => <button key={item.id} className={tab === item.id ? 'active' : ''} aria-current={tab === item.id ? 'page' : undefined} onClick={() => setTab(item.id)}>{item.label}</button>)}</nav>
         <div className="content">
           {tab === 'now' && <div className="now-playing"><div className="eyebrow">YOUR MOMENT, YOUR SOUND <Status /></div><div className="track-icon">{state.source?.kind === 'local' ? <Music2 size={28} /> : <Radio size={28} />}</div><h1 title={state.source?.name}>{state.source?.name ?? '找一个喜欢的声音'}</h1><p>{state.source?.description ?? '从网络电台或你的本地音乐开始'}</p><div className="wave-stage"><Visualizer mode="waveform" ambient />{state.status === 'loading' && <span className="loading-caption">正在连接音源…</span>}</div><div className="play-controls"><span className="source-kind">{state.source?.kind === 'radio' ? '网络电台' : state.source?.kind === 'local' ? '本地音乐' : '尚未选择音源'}</span><PlayButton large /><IconButton icon={ArrowUpRight} label="选择音源" onClick={() => setTab('sources')} /></div>{!state.source && <button className="text-action" onClick={() => setTab('sources')}>探索音源 <ArrowUpRight size={13} /></button>}{state.status === 'playing' && !state.analysisAvailable && <p className="analysis-note">此音源或环境暂不支持音频分析，播放继续。</p>}</div>}
           {tab === 'sources' && <SourceLibrary onPlay={() => setTab('now')} />}
           {tab === 'visualizer' && <div className="visual-settings"><span className="eyebrow">SEE THE SOUND</span><h2>声音的形状</h2><p className="section-description">从真实音频中，捕捉每一次起伏。</p><div className="visual-options">{([{ value: 'waveform', label: '波形', description: '连续的声音轨迹', icon: Waves }, { value: 'spectrum', label: '频谱', description: '从低频到高频的能量', icon: BarChart3 }] as const).map(({ value, label, description, icon: Icon }) => <button className={state.visualMode === value ? 'chosen' : ''} key={value} onClick={() => state.set({ visualMode: value })} aria-pressed={state.visualMode === value}><Icon size={25} /><strong>{label}</strong><small>{description}</small>{state.visualMode === value && <Check size={13} className="option-check" />}</button>)}</div><div className="visual-preview"><span className="eyebrow">实时预览</span><Visualizer ambient /></div><p className="analysis-note">{state.analysisAvailable ? '已连接实时音频分析 · 默认 30 FPS' : '播放支持分析的音源后显示实时数据。'}<br />暂停时平滑归于静止。</p></div>}
-          {tab === 'settings' && <div className="settings"><span className="eyebrow">MAKE YOURSELF AT HOME</span><h2>一点小调整</h2><label className="setting-row"><span><strong>窗口置顶</strong><small>让音乐控制始终触手可及</small></span><input type="checkbox" checked={state.alwaysOnTop} onChange={(e) => void setAlwaysOnTop(e.target.checked)} /></label><label className="setting-row"><span><strong>减少动态效果</strong><small>{systemReduced ? '系统已启用减少动态效果' : '使用静态音频图形和简化过渡'}</small></span><input type="checkbox" checked={state.reducedMotion} onChange={(e) => state.set({ reducedMotion: e.target.checked })} /></label><div className="keyboard-hints"><span>播放 / 暂停 <kbd>Space</kbd></span><span>收缩播放器 <kbd>Esc</kbd></span></div><p className="settings-note">启动后等待你的操作，不自动播放。<br />收缩和切换界面时，音乐继续。</p><button className="quit-button" onClick={() => void quit()}><Power size={15} />退出并停止播放</button><span className="version">Ambient 1.1.0 · Windows desktop</span></div>}
+          {tab === 'settings' && <div className="settings"><span className="eyebrow">MAKE YOURSELF AT HOME</span><h2>一点小调整</h2><label className="setting-row"><span><strong>窗口置顶</strong><small>让音乐控制始终触手可及</small></span><input type="checkbox" checked={state.alwaysOnTop} onChange={(e) => void setAlwaysOnTop(e.target.checked)} /></label><label className="setting-row"><span><strong>减少动态效果</strong><small>{systemReduced ? '系统已启用减少动态效果' : '使用静态音频图形和简化过渡'}</small></span><input type="checkbox" checked={state.reducedMotion} onChange={(e) => state.set({ reducedMotion: e.target.checked })} /></label><div className="keyboard-hints"><span>播放 / 暂停 <kbd>Space</kbd></span><span>收缩播放器 <kbd>Esc</kbd></span></div><p className="settings-note">启动后等待你的操作，不自动播放。<br />收缩和切换界面时，音乐继续。</p><button className="quit-button" onClick={() => void quit()}><Power size={15} />退出并停止播放</button><span className="version">Ambient 1.1.1 · Windows desktop</span></div>}
         </div>
         <footer><Volume /><div className="footer-label"><span className="quiet-dot" />LESS UI. LESS NOISE. MORE FLOW.</div></footer>
       </>}
