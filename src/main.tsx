@@ -7,6 +7,8 @@ import './elsewhere.css';
 import './typography.css';
 import { migratePreviousSource, restoreLastSource } from './library';
 import { useAmbient } from './store';
+import { isTauri } from '@tauri-apps/api/core';
+if (isTauri()) document.documentElement.classList.add('desktop-window');
 migratePreviousSource();
 useAmbient.getState().set({ source: restoreLastSource(), status: 'idle' });
 ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>);
