@@ -26,7 +26,7 @@ export function Visualizer({ compact = false, mode, ambient = false }: { compact
     const analyser = audioService.getAnalyser();
     const time = new Uint8Array(analyser?.fftSize ?? 2048);
     const frequency = new Uint8Array(analyser?.frequencyBinCount ?? 1024);
-    const spectrumCount = compact ? 8 : 32;
+    const spectrumCount = compact ? 8 : 24;
     const saved = displayMode === 'waveform' ? samples.current.wave : samples.current.spectrum;
     if (displayMode === 'spectrum' && compact) saved.fill(0, spectrumCount);
     const active = status === 'playing' && analysisAvailable && analyser && !reducedMotion && !systemReduced;
@@ -51,7 +51,8 @@ export function Visualizer({ compact = false, mode, ambient = false }: { compact
         } catch { failed = true; useAmbient.getState().set({ analysisAvailable: false }); }
       }
       const reading = active && !failed;
-      const decay = reducedMotion || systemReduced ? 0 : Math.exp(-elapsed / 70);
+      const decayTime = displayMode === 'spectrum' ? 220 : 70;
+      const decay = reducedMotion || systemReduced ? 0 : Math.exp(-elapsed / decayTime);
       if (ambient) {
         const target = reading ? soundEnergy(displayMode === 'waveform' ? time : frequency, displayMode === 'waveform' ? 'time' : 'frequency') : 0;
         const response = 1 - Math.exp(-elapsed / (target > fieldEnergy.current ? 65 : 120));
@@ -77,7 +78,9 @@ export function Visualizer({ compact = false, mode, ambient = false }: { compact
           const end = Math.max(start + 1, Math.floor(Math.pow(frequency.length, (i + 1) / count)));
           let sum = 0; for (let bin = start; bin < end; bin++) sum += frequency[bin] ?? 0;
           const target = reading ? sum / (end - start) / 255 : 0;
-          saved[i] = reading ? saved[i] * .35 + target * .65 : saved[i] * decay;
+          const responseTime = target > saved[i] ? 150 : 300;
+          const response = 1 - Math.exp(-elapsed / responseTime);
+          saved[i] = reading ? saved[i] + (target - saved[i]) * response : saved[i] * decay;
           const barHeight = Math.max(compact ? 3 : 2, saved[i] * height * .85);
           ctx.beginPath(); ctx.roundRect(i * (barWidth + gap), height - barHeight, barWidth, barHeight, Math.min(2, barWidth / 2)); ctx.fill();
         }

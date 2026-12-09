@@ -46,7 +46,7 @@ describe('actual audio canvas lifecycle', () => {
   });
   it('reads frequency data only when spectrum is selected', () => {
     act(() => useAmbient.getState().set({ visualMode: 'spectrum' })); tick(100);
-    expect(analyser.getByteFrequencyData).toHaveBeenCalledOnce(); expect(analyser.getByteTimeDomainData).not.toHaveBeenCalled(); expect(context.roundRect).toHaveBeenCalledTimes(32);
+    expect(analyser.getByteFrequencyData).toHaveBeenCalledOnce(); expect(analyser.getByteTimeDomainData).not.toHaveBeenCalled(); expect(context.roundRect).toHaveBeenCalledTimes(24);
   });
   it('keeps compact spectrum bars thick and separated within the capsule', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'clientWidth', 'get').mockReturnValue(60);
@@ -62,6 +62,17 @@ describe('actual audio canvas lifecycle', () => {
       expect(y + height).toBeLessThanOrEqual(28);
       if (index > 0) expect(x - bars[index - 1][0] - bars[index - 1][2]).toBeGreaterThanOrEqual(3);
     }
+  });
+  it('smooths sudden frequency peaks and falls instead of jumping each frame', () => {
+    analyser.getByteFrequencyData.mockImplementationOnce((data) => data.fill(255)).mockImplementationOnce((data) => data.fill(0));
+    act(() => useAmbient.getState().set({ visualMode: 'spectrum' }));
+    tick(100);
+    const peakHeight = context.roundRect.mock.calls[0][3];
+    expect(peakHeight).toBeLessThan(90 * .35);
+    tick(133);
+    const fallingHeight = context.roundRect.mock.calls[24][3];
+    expect(fallingHeight).toBeLessThan(peakHeight);
+    expect(fallingHeight).toBeGreaterThan(peakHeight * .7);
   });
   it('drives the two spheres from measured samples and settles after pause', () => {
     act(() => root.render(<Visualizer ambient />)); tick(100);
