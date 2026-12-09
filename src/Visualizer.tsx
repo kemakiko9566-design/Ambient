@@ -26,8 +26,9 @@ export function Visualizer({ compact = false, mode, ambient = false }: { compact
     const analyser = audioService.getAnalyser();
     const time = new Uint8Array(analyser?.fftSize ?? 2048);
     const frequency = new Uint8Array(analyser?.frequencyBinCount ?? 1024);
+    const spectrumCount = compact ? 8 : 32;
     const saved = displayMode === 'waveform' ? samples.current.wave : samples.current.spectrum;
-    if (displayMode === 'spectrum' && compact) saved.fill(0, 12);
+    if (displayMode === 'spectrum' && compact) saved.fill(0, spectrumCount);
     const active = status === 'playing' && analysisAvailable && analyser && !reducedMotion && !systemReduced;
     const visible = () => !document.hidden && intersecting;
     const cancel = () => { if (frame) cancelAnimationFrame(frame); frame = 0; };
@@ -57,7 +58,7 @@ export function Visualizer({ compact = false, mode, ambient = false }: { compact
         fieldEnergy.current = reducedMotion || systemReduced ? 0 : fieldEnergy.current + (target - fieldEnergy.current) * response;
         drawSoundField(ctx, width, height, fieldEnergy.current);
       }
-      ctx.strokeStyle = '#c4b5fd'; ctx.fillStyle = '#a78bfa'; ctx.lineWidth = compact ? 1.5 : 1.7;
+      ctx.strokeStyle = '#c4b5fd'; ctx.fillStyle = compact ? '#c4b5fd' : '#a78bfa'; ctx.lineWidth = compact ? 1.5 : 1.7;
       if (displayMode === 'waveform') {
         ctx.beginPath();
         for (let i = 0; i < saved.length; i++) {
@@ -68,14 +69,16 @@ export function Visualizer({ compact = false, mode, ambient = false }: { compact
         }
         ctx.stroke();
       } else {
-        const count = compact ? 12 : 32, gap = compact ? 2 : 4, barWidth = Math.max(1, (width - (count - 1) * gap) / count);
+        const count = spectrumCount;
+        const gap = 4;
+        const barWidth = Math.max(1, (width - (count - 1) * gap) / count);
         for (let i = 0; i < count; i++) {
           const start = Math.floor(Math.pow(frequency.length, i / count));
           const end = Math.max(start + 1, Math.floor(Math.pow(frequency.length, (i + 1) / count)));
           let sum = 0; for (let bin = start; bin < end; bin++) sum += frequency[bin] ?? 0;
           const target = reading ? sum / (end - start) / 255 : 0;
           saved[i] = reading ? saved[i] * .35 + target * .65 : saved[i] * decay;
-          const barHeight = Math.max(2, saved[i] * height * .85);
+          const barHeight = Math.max(compact ? 3 : 2, saved[i] * height * .85);
           ctx.beginPath(); ctx.roundRect(i * (barWidth + gap), height - barHeight, barWidth, barHeight, Math.min(2, barWidth / 2)); ctx.fill();
         }
       }

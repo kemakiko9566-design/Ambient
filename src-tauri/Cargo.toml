@@ -1,6 +1,6 @@
 [package]
 name = "ambient"
-version = "1.1.2"
+version = "1.1.3"
 description = "A quiet music companion for your desktop"
 authors = ["Ambient"]
 edition = "2021"

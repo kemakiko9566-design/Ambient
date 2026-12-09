@@ -48,6 +48,21 @@ describe('actual audio canvas lifecycle', () => {
     act(() => useAmbient.getState().set({ visualMode: 'spectrum' })); tick(100);
     expect(analyser.getByteFrequencyData).toHaveBeenCalledOnce(); expect(analyser.getByteTimeDomainData).not.toHaveBeenCalled(); expect(context.roundRect).toHaveBeenCalledTimes(32);
   });
+  it('keeps compact spectrum bars thick and separated within the capsule', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'clientWidth', 'get').mockReturnValue(60);
+    vi.spyOn(HTMLCanvasElement.prototype, 'clientHeight', 'get').mockReturnValue(28);
+    act(() => { useAmbient.getState().set({ visualMode: 'spectrum' }); root.render(<Visualizer compact />); });
+    tick(100);
+    const bars = context.roundRect.mock.calls;
+    expect(bars).toHaveLength(8);
+    for (let index = 0; index < bars.length; index++) {
+      const [x, y, width, height] = bars[index];
+      expect(width).toBeGreaterThanOrEqual(3);
+      expect(x + width).toBeLessThanOrEqual(60);
+      expect(y + height).toBeLessThanOrEqual(28);
+      if (index > 0) expect(x - bars[index - 1][0] - bars[index - 1][2]).toBeGreaterThanOrEqual(3);
+    }
+  });
   it('drives the two spheres from measured samples and settles after pause', () => {
     act(() => root.render(<Visualizer ambient />)); tick(100);
     expect(context.createRadialGradient).toHaveBeenCalledTimes(2);
