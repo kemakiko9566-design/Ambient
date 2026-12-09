@@ -1,0 +1,19 @@
+.mixer-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.mixer-heading h2 { margin: 0 0 8px; }
+.mixer-heading p, .mixer-note { color: #b2a3c4; font-size: 11px; line-height: 1.7; margin: 0; }
+.mixer-note { margin: 12px 0; }
+.mixer-session { padding: 14px; margin: 10px 0; border: 1px solid #ffffff12; border-radius: 14px; background: #ffffff04; }
+.mixer-session-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mixer-session-title > div { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.mixer-session strong { font-size: 13px; overflow-wrap: anywhere; }
+.mixer-session-title span { color: #a295b2; font-size: 10px; }
+.mixer-session-title .audible { color: #75d9b7; }
+.mixer-device { display: block; color: #a99bbb; font-size: 10px; line-height: 1.5; margin: 5px 0 12px; }
+.mixer-meter { height: 4px; overflow: hidden; border-radius: 4px; background: #ffffff0c; }
+.mixer-meter i { display: block; height: 100%; background: #c4b5fd; border-radius: inherit; transition: width .15s ease; }
+.mixer-volume { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.mixer-volume input { min-width: 0; flex: 1; height: 4px; accent-color: #c4b5fd; }
+.mixer-volume > span { color: #b7a8c6; font-size: 10px; min-width: 29px; text-align: right; }
+.mixer-solo, .mixer-restore { color: #ddcef3; background: #c4b5fd15; border-radius: 8px; padding: 7px 9px; font-size: 10px; white-space: nowrap; }
+.mixer-restore { display: flex; gap: 7px; align-items: center; margin-bottom: 14px; }
+.capsule-body span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

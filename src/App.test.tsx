@@ -42,6 +42,13 @@ afterEach(() => {
 const body = () => container.querySelector('.capsule-body')!;
 function click(target: Element) { act(() => target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))); }
 describe('island click interaction', () => {
+  it('opens the music library from the empty preview play button', () => {
+    const choose = container.querySelector<HTMLButtonElement>('[aria-label="选择音乐并播放"]')!;
+    expect(choose.disabled).toBe(false); click(choose);
+    expect(useAmbient.getState().mode).toBe('expanded');
+    expect([...container.querySelectorAll('nav button')].find((button) => button.textContent === '音源')?.classList.contains('active')).toBe(true);
+    expect(container.querySelector<HTMLElement>('main')?.style.getPropertyValue('--preview-scale')).toBe('2.5');
+  });
   it('expands with one click and closes with one click on the top', () => {
     expect(container.querySelector('.capsule-mode')).toBeNull();
     click(body());

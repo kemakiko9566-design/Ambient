@@ -2,7 +2,7 @@ name: Build Windows Desktop
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/system-audio-mixer]
     paths:
       - 'src/**'
       - 'src-tauri/**'

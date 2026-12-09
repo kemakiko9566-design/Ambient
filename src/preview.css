@@ -1,0 +1,19 @@
+.preview {
+  zoom: var(--preview-scale, 2.5);
+  width: calc(100vw / var(--preview-scale, 2.5));
+  min-height: calc(100dvh / var(--preview-scale, 2.5));
+  padding: 28px 20px 26px;
+}
+.preview .preview-intro { margin-bottom: 25px; }
+.preview .preview-intro p { margin-top: 15px; }
+.preview .preview-footer { margin-top: 22px; }
+.preview.mode-expanded { padding: 12px 16px; }
+.preview.mode-expanded .preview-intro, .preview.mode-expanded .preview-footer { display: none; }
+.preview .island.expanded {
+  width: min(420px, calc(100vw / var(--preview-scale, 2.5) - 32px));
+  height: min(540px, calc(100dvh / var(--preview-scale, 2.5) - 24px));
+}
+@media (max-width: 700px) {
+  .preview nav { gap: 2px; margin: 0 12px; }
+  .preview nav button { padding: 8px 7px; font-size: 11px; }
+}

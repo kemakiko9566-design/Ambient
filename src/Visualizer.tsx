@@ -41,7 +41,8 @@ export function Visualizer({ compact = false, mode, ambient = false }: { compact
       const elapsed = last ? Math.min(100, now - last) : 33; last = now;
       const width = canvas.clientWidth, height = canvas.clientHeight;
       if (!width || !height) return;
-      const dpr = window.devicePixelRatio || 1;
+      const previewScale = Number(getComputedStyle(canvas).getPropertyValue('--preview-scale')) || 1;
+      const dpr = (window.devicePixelRatio || 1) * previewScale;
       if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) { canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr); }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, width, height);
       if (active && !failed) {

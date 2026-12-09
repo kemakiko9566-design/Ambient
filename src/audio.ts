@@ -3,6 +3,7 @@ import { useLibrary } from './library';
 import { resolveSourceUrl } from './localFiles';
 import type { PlaybackError, Source } from './types';
 import { validateRadioUrl } from './sources';
+import { PlaybackCoordinator } from './playbackCoordinator';
 
 // Application-owned engine. UI layouts never create or dispose the player.
 export class AudioService {
@@ -18,10 +19,15 @@ export class AudioService {
   private analysisDisabled = false;
   private corsFallbackUsed = false;
   private closed = false;
+  private coordinator: PlaybackCoordinator | null = null;
   private set = (state: Parameters<ReturnType<typeof useAmbient.getState>['set']>[0]) => useAmbient.getState().set(state);
 
   private ensureAudio() {
     if (this.audio) return this.audio;
+    this.coordinator = new PlaybackCoordinator(() => {
+      const source = useAmbient.getState().source;
+      this.stop(source); this.set({ status: 'paused' });
+    });
     const audio = new Audio();
     audio.preload = 'none';
     audio.volume = useAmbient.getState().volume;
@@ -29,6 +35,7 @@ export class AudioService {
     audio.addEventListener('playing', () => {
       if (useAmbient.getState().status === 'error') { audio.pause(); return; }
       if (!audio.paused && audio.getAttribute('src')) {
+        this.coordinator?.claim();
         this.clearTimer(); this.set({ status: 'playing', error: null, errorKind: null }); this.attachAnalysis();
       }
     });
@@ -38,9 +45,11 @@ export class AudioService {
       }
     });
     audio.addEventListener('pause', () => {
+      this.coordinator?.release();
       if (audio.getAttribute('src') && !['error', 'loading', 'idle'].includes(useAmbient.getState().status)) this.set({ status: 'paused' });
     });
     audio.addEventListener('ended', () => {
+      this.coordinator?.release();
       this.clearTimer(); this.releaseCapture(); this.set({ status: 'paused', analysisAvailable: false });
     });
     audio.addEventListener('error', () => {
@@ -151,6 +160,7 @@ export class AudioService {
     catch (error) { if (generation === this.generation) this.playFailure(error); }
   }
   stop(source: Source | null = null) {
+    this.coordinator?.release();
     ++this.generation; this.probe?.abort(); this.clearTimer();
     this.set({ status: 'idle', source, error: null, errorKind: null, analysisAvailable: false });
     this.audio?.pause(); this.audio?.removeAttribute('src'); this.audio?.load();
@@ -159,7 +169,7 @@ export class AudioService {
   volume(value: number) { value = Math.max(0, Math.min(1, value)); this.set({ volume: value }); if (this.audio) this.audio.volume = value; }
   mute() { const muted = !useAmbient.getState().muted; this.set({ muted }); if (this.audio) this.audio.muted = muted; }
   getAnalyser() { return this.analysisDisabled ? null : this.analyser; }
-  dispose() { this.stop(); this.closed = true; void this.context?.close(); }
+  dispose() { this.stop(); this.closed = true; this.coordinator?.close(); void this.context?.close(); }
 }
 export const audioService = new AudioService();
 if (import.meta.hot) import.meta.hot.dispose(() => audioService.dispose());
