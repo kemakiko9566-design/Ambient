@@ -300,6 +300,7 @@ fn restore_now(restore: &Mutex<Vec<MuteRestore>>) -> Result<(), String> {
 }
 
 pub fn restore_on_exit(state: &MixerState) {
+    if state.restore.lock().map(|settings| settings.is_empty()).unwrap_or(false) { return; }
     let restore = state.restore.clone();
     let _ = std::thread::spawn(move || restore_now(&restore)).join();
 }

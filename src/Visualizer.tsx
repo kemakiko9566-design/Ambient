@@ -73,7 +73,8 @@ export function Visualizer({ compact = false, mode, ambient = false }: { compact
       } else {
         const count = spectrumCount;
         const gap = 4;
-        const barWidth = Math.max(1, (width - (count - 1) * gap) / count);
+        const inset = compact ? 0 : 18;
+        const barWidth = Math.max(1, (width - inset * 2 - (count - 1) * gap) / count);
         for (let i = 0; i < count; i++) {
           const start = Math.floor(Math.pow(frequency.length, i / count));
           const end = Math.max(start + 1, Math.floor(Math.pow(frequency.length, (i + 1) / count)));
@@ -83,7 +84,7 @@ export function Visualizer({ compact = false, mode, ambient = false }: { compact
           const response = 1 - Math.exp(-elapsed / responseTime);
           saved[i] = reading ? saved[i] + (target - saved[i]) * response : saved[i] * decay;
           const barHeight = Math.max(compact ? 3 : 2, saved[i] * height * .85);
-          ctx.beginPath(); ctx.roundRect(i * (barWidth + gap), height - barHeight, barWidth, barHeight, Math.min(2, barWidth / 2)); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(inset + i * (barWidth + gap), height - barHeight, barWidth, barHeight, Math.min(2, barWidth / 2)); ctx.fill();
         }
       }
       const energy = saved.reduce((sum, value) => sum + Math.abs(value), 0);

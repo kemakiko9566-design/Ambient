@@ -2,7 +2,7 @@
   zoom: var(--preview-scale, 2.5);
   width: calc(100vw / var(--preview-scale, 2.5));
   min-height: calc(100dvh / var(--preview-scale, 2.5));
-  padding: 28px 20px 26px;
+  padding: 40px 20px 26px;
 }
 .preview .preview-intro { margin-bottom: 25px; }
 .preview .preview-intro p { margin-top: 15px; }
@@ -13,6 +13,12 @@
   width: min(420px, calc(100vw / var(--preview-scale, 2.5) - 32px));
   height: min(540px, calc(100dvh / var(--preview-scale, 2.5) - 24px));
 }
+.footer-transport { display: flex; align-items: center; gap: 10px; }
+.footer-transport .volume { flex: 1; min-width: 0; }
+.preview .now-playing .track-icon { width: 28px; height: 28px; margin-top: 0; margin-bottom: 10px; }
+.preview .now-playing h1 { font-size: 20px; }
+.preview .now-playing .wave-stage { height: clamp(30px, calc(100dvh / var(--preview-scale, 2.5) - 340px), 100px); margin: 10px 0; }
+.preview .now-playing .play-controls { display: none; }
 @media (max-width: 700px) {
   .preview nav { gap: 2px; margin: 0 12px; }
   .preview nav button { padding: 8px 7px; font-size: 11px; }

@@ -39,6 +39,7 @@ export function App() {
   const [systemReduced, setSystemReduced] = useState(false);
 
   const panel = useRef<HTMLElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const dragOrigin = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const dragMoved = useRef(false);
   const dragCapture = useRef<Element | null>(null);
@@ -66,6 +67,7 @@ export function App() {
     if (state.mode === 'expanded') panel.current?.focus();
     else panel.current?.querySelector<HTMLButtonElement>('.capsule-body')?.focus({ preventScroll: true });
   }, [state.mode]);
+  useEffect(() => { if (content.current) content.current.scrollTop = 0; }, [tab]);
   useEffect(() => {
     if (state.mode !== 'expanded') return;
     const outside = (event: PointerEvent) => {
@@ -116,14 +118,14 @@ export function App() {
       </> : <>
         <header onClick={(event) => { if (!(event.target as Element).closest('button')) void changeMode('collapsed'); }} title="点击顶部收起 · 拖动移动窗口"><button className="wordmark island-toggle" onClick={() => void changeMode('collapsed')} aria-label="收起播放器" aria-expanded={true}><AmbientMark size={19} /><span>ambient</span></button><div className="header-drag" title="点击收起 · 拖动移动窗口"><GripHorizontal size={18} /></div><div className="header-actions"><IconButton icon={Settings2} label="设置" onClick={() => setTab('settings')} /><IconButton icon={ChevronDown} label="收起播放器" onClick={() => void changeMode('collapsed')} /></div></header>
         <nav aria-label="播放器导航">{([{ id: 'now', label: '正在播放' }, { id: 'sources', label: '音源' }, { id: 'sound', label: '声音' }, { id: 'visualizer', label: '可视化' }] as const).map((item) => <button key={item.id} className={tab === item.id ? 'active' : ''} aria-current={tab === item.id ? 'page' : undefined} onClick={() => setTab(item.id)}>{item.label}</button>)}</nav>
-        <div className="content">
+        <div className="content" ref={content}>
           {tab === 'now' && <div className="now-playing"><div className="eyebrow">YOUR MOMENT, YOUR SOUND <Status /></div><div className="track-icon">{state.source?.kind === 'local' ? <Music2 size={28} /> : <Radio size={28} />}</div><h1 title={state.source?.name}>{state.source?.name ?? '找一个喜欢的声音'}</h1><p>{state.source?.description ?? '从网络电台或你的本地音乐开始'}</p><div className="wave-stage"><Visualizer ambient />{state.status === 'loading' && <span className="loading-caption">正在连接音源…</span>}</div><div className="play-controls"><span className="source-kind">{state.source?.kind === 'radio' ? '网络电台' : state.source?.kind === 'local' ? '本地音乐' : '尚未选择音源'}</span><PlayButton large chooseSource={chooseSource} /><IconButton icon={ArrowUpRight} label="选择音源" onClick={() => setTab('sources')} /></div>{!state.source && <button className="text-action" onClick={() => setTab('sources')}>探索音源 <ArrowUpRight size={13} /></button>}{state.status === 'playing' && !state.analysisAvailable && <p className="analysis-note">此音源或环境暂不支持音频分析，播放继续。</p>}</div>}
           {tab === 'sources' && <SourceLibrary onPlay={() => setTab('now')} />}
           {tab === 'sound' && <SoundMixer mixer={mixer} />}
           {tab === 'visualizer' && <div className="visual-settings"><span className="eyebrow">SEE THE SOUND</span><h2>声音的形状</h2><p className="section-description">从真实音频中，捕捉每一次起伏。</p><div className="visual-options">{([{ value: 'waveform', label: '波形', description: '连续的声音轨迹', icon: Waves }, { value: 'spectrum', label: '频谱', description: '从低频到高频的能量', icon: BarChart3 }] as const).map(({ value, label, description, icon: Icon }) => <button className={state.visualMode === value ? 'chosen' : ''} key={value} onClick={() => state.set({ visualMode: value })} aria-pressed={state.visualMode === value}><Icon size={25} /><strong>{label}</strong><small>{description}</small>{state.visualMode === value && <Check size={13} className="option-check" />}</button>)}</div><div className="visual-preview"><span className="eyebrow">实时预览</span><Visualizer ambient /></div><p className="analysis-note">{state.analysisAvailable ? '已连接实时音频分析 · 默认 30 FPS' : '播放支持分析的音源后显示实时数据。'}<br />暂停时平滑归于静止。</p></div>}
           {tab === 'settings' && <div className="settings"><span className="eyebrow">MAKE YOURSELF AT HOME</span><h2>一点小调整</h2><label className="setting-row"><span><strong>窗口置顶</strong><small>让音乐控制始终触手可及</small></span><input type="checkbox" checked={state.alwaysOnTop} onChange={(e) => void setAlwaysOnTop(e.target.checked)} /></label><label className="setting-row"><span><strong>减少动态效果</strong><small>{systemReduced ? '系统已启用减少动态效果' : '使用静态音频图形和简化过渡'}</small></span><input type="checkbox" checked={state.reducedMotion} onChange={(e) => state.set({ reducedMotion: e.target.checked })} /></label><div className="keyboard-hints"><span>播放 / 暂停 <kbd>Space</kbd></span><span>收缩播放器 <kbd>Esc</kbd></span></div><p className="settings-note">启动后等待你的操作，不自动播放。<br />收缩和切换界面时，音乐继续。</p><button className="quit-button" onClick={() => void quit()}><Power size={15} />退出并停止播放</button><span className="version">Ambient 1.2.0 · Windows desktop</span></div>}
         </div>
-        <footer><Volume /><div className="footer-label"><span className="quiet-dot" />LESS UI. LESS NOISE. MORE FLOW.</div></footer>
+        <footer><div className="footer-transport"><PlayButton chooseSource={chooseSource} /><Volume /></div><div className="footer-label"><span className="quiet-dot" />LESS UI. LESS NOISE. MORE FLOW.</div></footer>
       </>}
     </section>
     {state.error && <div className={`error-banner ${isTauri() && state.mode !== 'expanded' ? 'compact-error' : ''}`} role="alert"><span>{state.error}</span>{state.status === 'error' && <IconButton icon={RotateCcw} label="重试播放" onClick={() => void audioService.toggle()} />}<IconButton icon={X} label="关闭提示" onClick={() => state.set({ error: null })} /></div>}

@@ -44,7 +44,7 @@ export function SoundMixer({ mixer }: { mixer: SystemAudioController }) {
       </div>
     </article>
   </div>;
-  const sessions = mixer.snapshot?.sessions ?? [];
+  const sessions = mixer.snapshot?.sessions.filter((session) => session.active || session.muted) ?? [];
   const count = sessions.filter(isAudible).length;
   return <div className="sound-mixer">
     <div className="mixer-heading"><div><h2>系统声音</h2><p>{!mixer.snapshot ? '正在读取应用声音' : count > 1 ? `${count} 个声音同时播放` : count === 1 ? '1 个声音正在播放' : '当前没有检测到发声'}</p></div>
