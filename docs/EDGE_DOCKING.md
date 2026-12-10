@@ -2,7 +2,7 @@
 
 基线：origin/main `6f03f5c`。开发分支：feature/window-docking。没有引入插件、音频实例或第三方依赖。
 
-拖到顶部工作区 12 logical px 附近吸附；继续向上推 12 px 收入边缘。向下超过 28 px 脱离，避免单阈值抖动。隐藏后实际 Tauri 窗口高度为 5 logical px，触发条沿用紫色材质；悬停确认 180 ms 后滑出，移开 550 ms 后收回。动画约 200 ms，可反向中断；减少动态效果时不循环动画。
+拖到顶部工作区 12 logical px 附近吸附；继续向上推 12 px 收入边缘。向下超过 28 px 脱离，避免单阈值抖动。隐藏后实际 Tauri 窗口高度为 5 logical px，触发条按用户选择采用深紫 #251B32；悬停确认 180 ms 后滑出，移开 550 ms 后收回。动画约 200 ms，可反向中断；减少动态效果时不循环动画。
 
 窗口使用 availableMonitors/workArea 和物理鼠标坐标；位置/尺寸使用 PhysicalPosition/PhysicalSize。顶部任务栏场景把原生 viewport 裁至工作区内，避免透明窗口盖在任务栏上；内容的平移仅与实际原生 viewport 裁剪同步，隐藏不是纯 CSS。左右/底部工作区边界限制位置。跨 DPI 的阈值和触发高度按目标显示器缩放。
 
