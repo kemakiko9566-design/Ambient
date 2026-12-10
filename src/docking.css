@@ -20,7 +20,7 @@
   background:transparent; cursor:grab;
 }
 .dock-sleeping .dock-trigger::after {
-  content:''; display:block; width:76px; height:4px; margin:0 auto;
+  content:''; display:block; width:128px; height:5px; margin:0 auto;
   border-radius:0 0 4px 4px; background:#251b32;
 }
 .dock-sleeping .island { visibility:hidden; pointer-events:none; content-visibility:hidden; }
