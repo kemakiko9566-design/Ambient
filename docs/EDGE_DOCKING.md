@@ -32,3 +32,13 @@
 原生验收必须另外记录：真实拖动与 pointer capture、5px HWND 输入区域、悬停和反向动画、布局切换、播放连续性、100/125/150/200% DPI、多显示器/任务栏各位置、睡眠/显示器移除、重启恢复。没有针对这些场景更改 OS 设置。
 
 回滚可撤销 docking 分支提交，旧 source/preferences key 未改变。新位置 key 由旧版本忽略。若原生 API/权限失败，优先恢复可见窗口而非停用音频。
+
+## 最终构建与验收记录（2026-12-10）
+
+- 功能代码提交：229ca9f。Windows 构建与测试成功：https://github.com/kemakiko9566-design/Ambient/actions/runs/48471115089 。该工作流只生成验收产物，不创建正式 release 或部署 Pages。
+- EXE ZIP 与 GitHub artifact digest 一致：sha256:3615b01fd0a639c52f0d60412f75a99aedf91306d8eee53c2d4c7803d4603159。
+- 本地测试包：D:/Ambient/desktop/Ambient-Edge-Docking-229ca9f.exe。不是安装或正式发布，未替换已有 EXE。
+- 70 项本地测试通过，TypeScript/Vite 构建通过；最后一次浏览器实播完整闭环再次通过，Audio 实例数仍为 1、播放时间持续前进、无 pageerror。
+- 原生部分观察：真实窗口可裁至 5px，并唤出到完整高度；不透明深紫触发条为 128×5 logical px。已观察到原生运行时的单音频实例持续播放。
+- 当前机器两块显示器都是 100% 缩放。跨窗口边界的拖动自动化受到工具坐标范围限制，完整原生拖动/快速反向、其他 DPI、顶部/侧边任务栏、拔插显示器仍需人工实机验收；不能称为全部原生验收通过。
+- 原始工作区的 10 个修改文件哈希未改变，原有暂存区及其他工作文件保留。开发目录：D:/Ambient/.worktrees/window-docking；main 未合并、插件架构未修改。
