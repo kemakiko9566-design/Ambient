@@ -1,28 +1,39 @@
-/* Native viewport clipping leaves only a 5px input region, including above a top taskbar. */
-.docking-ready.native { display:block; padding:0; }
-.desktop-window .docking-ready.native .island.elsewhere-glass,
-.docking-ready.preview .island.elsewhere-glass {
-  width:var(--dock-width); height:var(--dock-height);
-  transform:translateY(var(--dock-offset));
-  transition:none;
-}
-.docking-ready.preview { padding:0; }
-.docking-ready.preview .island { margin:0; }
+/* The native input viewport follows the same geometry as the browser preview. */
+.docking-ready.native, .docking-ready.preview { display:block; padding:0; }
+.docking-ready.native { width:100vw; height:100vh; min-height:0; }
+.docking-ready .dock-viewport { touch-action:none; overflow:hidden; z-index:2; }
 .docking-ready.preview .dock-viewport {
   position:fixed; left:var(--dock-x); top:var(--dock-y);
-  width:var(--dock-width); height:var(--dock-visible-height);
-  overflow:hidden; z-index:2;
+  width:var(--dock-visible-width); height:var(--dock-visible-height);
 }
-.docking-ready.native .dock-viewport { position:relative; width:100%; height:100%; overflow:hidden; }
+.docking-ready.native .dock-viewport { position:relative; width:100%; height:100%; }
+.dock-outline { display:block; position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+.desktop-window .docking-ready.native .island.elsewhere-glass,
+.docking-ready.preview .island.elsewhere-glass {
+  position:absolute; left:var(--dock-left,0px); top:0; margin:0;
+  width:var(--dock-width); height:var(--dock-height);
+  transform:translateY(var(--dock-offset)); opacity:var(--dock-alpha,1);
+  background:transparent!important; border-color:transparent; box-shadow:none;
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+  transition:none;
+}
+.docking-ready .island.expanded > nav,
+.docking-ready .island.expanded > .content,
+.docking-ready .island.expanded > footer { opacity:var(--dock-details,1); animation:none; }
+.docking-ready .island.expanded > header { animation:none; }
+.docking-ready .island.collapsed { border-radius:18px; padding:0 9px; gap:5px; }
+.docking-ready .island.collapsed .island-handle { display:none; }
+.docking-ready .island.collapsed .capsule-body { gap:0; }
+.docking-ready .island.collapsed .capsule-body strong { font-size:10.5px; }
+.docking-ready .island.collapsed .capsule-body span { display:none; }
+.docking-ready .island.collapsed .visualizer.compact { width:32px; height:22px; }
+.docking-ready .island.collapsed .play-small { width:24px; height:24px; }
 .dock-trigger { display:none; }
 .dock-sleeping .dock-trigger {
-  display:block; position:absolute; top:0; left:0; width:100%; height:5px;
-  background:transparent; cursor:grab;
+  display:block; position:absolute; inset:0; width:100%; height:100%;
+  background:transparent; cursor:grab; border:0; padding:0;
 }
-.dock-sleeping .dock-trigger::after {
-  content:''; display:block; width:128px; height:5px; margin:0 auto;
-  border-radius:0 0 4px 4px; background:#251b32;
-}
+.dock-trigger:focus-visible { outline:1px solid #b9a1e2; outline-offset:-1px; }
 .dock-sleeping .island { visibility:hidden; pointer-events:none; content-visibility:hidden; }
 .dock-dragging, .dock-dragging * { cursor:grabbing!important; }
-.dock-viewport { touch-action:none; }
+.docking-ready .error-banner { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); width:min(420px,calc(100vw - 24px)); }

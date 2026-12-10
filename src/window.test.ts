@@ -23,7 +23,7 @@ describe('native docking bridge', () => {
     mocks.cursor.y = 100; const move = api.moveWindowDrag({ x: 0, y: 0 }); const end = api.finishWindowDrag();
     mocks.cursor.y = 800;
     await Promise.all([start, move, end]); await settle();
-    expect(mocks.position.mock.calls.at(-1)?.[0]).toMatchObject({ y: 80 });
+    expect(mocks.position.mock.calls.at(-1)?.[0]).toMatchObject({ y: 64 });
   });
   it('keeps a hidden trigger reachable with pinning off and restores the preference after detaching', async () => {
     const { useAmbient } = await import('./store'); useAmbient.getState().set({ alwaysOnTop: false });
@@ -44,8 +44,8 @@ describe('native docking bridge', () => {
     expect(mocks.size.mock.calls.at(-1)?.[0]).toMatchObject({ height: 5 });
     api.leaveWindowEdge(); mocks.displayX = 1200;
     api.enterWindowEdge(); await settle();
-    expect(mocks.size.mock.calls.at(-1)?.[0]).toMatchObject({ height: 54 });
-    expect(mocks.position.mock.calls.at(-1)?.[0]).toMatchObject({ x: 1680, y: 16 });
+    expect(mocks.size.mock.calls.at(-1)?.[0]).toMatchObject({ height: 36 });
+    expect(mocks.position.mock.calls.at(-1)?.[0]).toMatchObject({ x: 1724, y: 16 });
     expect(document.querySelector('main')?.dataset.dock).toBe('floating');
   });
   it('uses real native viewport changes and preserves playback through hide/reveal/layout changes', async () => {
@@ -53,15 +53,15 @@ describe('native docking bridge', () => {
     await api.initializeWindow(); await settle();
     api.prepareWindowDrag({ x: 0, y: 0 }); await api.dragWindow();
     mocks.cursor.y = 0; await api.moveWindowDrag({ x: 0, y: 0 }); await api.finishWindowDrag(); await settle();
-    expect(mocks.size.mock.calls.at(-1)?.[0]).toMatchObject({ width: 240, height: 5 });
+    expect(mocks.size.mock.calls.at(-1)?.[0]).toMatchObject({ width: 40, height: 5 });
     expect(document.querySelector('main')?.classList.contains('dock-sleeping')).toBe(true);
     api.leaveWindowEdge(); api.enterWindowEdge(); await vi.advanceTimersByTimeAsync(180); await settle();
-    expect(mocks.size.mock.calls.at(-1)?.[0]).toMatchObject({ width: 240, height: 54 });
+    expect(mocks.size.mock.calls.at(-1)?.[0]).toMatchObject({ width: 152, height: 36 });
     await api.changeMode('expanded'); await settle();
     expect(mocks.size.mock.calls.at(-1)?.[0]).toMatchObject({ width: 420, height: 540 });
     expect(useAmbient.getState().status).toBe('playing'); expect(useAmbient.getState().mode).toBe('expanded');
     api.leaveWindowEdge(); await vi.advanceTimersByTimeAsync(550); await settle();
-    expect(mocks.size.mock.calls.at(-1)?.[0]).toMatchObject({ width: 420, height: 5 });
+    expect(mocks.size.mock.calls.at(-1)?.[0]).toMatchObject({ width: 40, height: 5 });
     expect(localStorage.getItem('ambient-window-position-v1')).toContain('hidden');
   });
   it('recovers to a full visible window if a native viewport write fails', async () => {
@@ -69,7 +69,7 @@ describe('native docking bridge', () => {
     mocks.size.mockRejectedValueOnce(new Error('Native write failed'));
     await api.changeMode('expanded'); await settle();
     expect(mocks.show).toHaveBeenCalled();
-    expect(mocks.size.mock.calls.at(-1)?.[0]).toMatchObject({ height: 54 });
+    expect(mocks.size.mock.calls.at(-1)?.[0]).toMatchObject({ height: 36 });
     const { useAmbient } = await import('./store'); expect(useAmbient.getState().error).toContain('窗口位置调整失败');
     expect(useAmbient.getState().mode).toBe('collapsed');
   });

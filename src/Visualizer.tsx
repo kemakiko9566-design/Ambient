@@ -89,7 +89,7 @@ export function Visualizer({ compact = false, mode, ambient = false }: { compact
           const response = 1 - Math.exp(-elapsed / responseTime);
           saved[i] = reading || playbackIndicator ? saved[i] + (target - saved[i]) * response : saved[i] * decay;
           const barHeight = Math.max(compact ? 3 : 2, saved[i] * height * .85);
-          ctx.beginPath(); ctx.roundRect(i * (barWidth + gap), height - barHeight, barWidth, barHeight, Math.min(2, barWidth / 2)); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(i * (barWidth + gap), (height - barHeight) / 2, barWidth, barHeight, Math.min(2, barWidth / 2)); ctx.fill();
         }
       }
       const energy = saved.reduce((sum, value) => sum + Math.abs(value), 0);

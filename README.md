@@ -18,6 +18,8 @@ Web Preview 线上入口：
 
 ## 开发
 
+液滴停靠预览：默认居中的小胶囊可以自由拖动；靠近顶部磁吸，继续向边缘内拖入后收窄为水滴、融入顶部，再露出细横线。点击或下拉横线恢复。停靠与展开相互独立，网页与桌面使用同一套轮廓和弹簧状态。实现与测试说明见 [EDGE_DOCKING.md](./docs/EDGE_DOCKING.md)。
+
 ```powershell
 npm install --cache .npm-cache
 npm run dev

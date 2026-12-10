@@ -2,7 +2,9 @@
 
 基线：origin/main `6f03f5c`。开发分支：feature/window-docking。没有引入插件、音频实例或第三方依赖。
 
-拖到顶部工作区 12 logical px 附近吸附；继续向上推 12 px 收入边缘。向下超过 28 px 脱离，避免单阈值抖动。隐藏后实际 Tauri 窗口高度为 5 logical px，触发条按用户选择采用深紫 #251B32；悬停确认 180 ms 后滑出，移开 550 ms 后收回。动画约 200 ms，可反向中断；减少动态效果时不循环动画。
+当前液滴版本：默认 152×36 logical px 胶囊停在顶部水平中心；10px 内磁吸，18px 外脱离。只有拖入工作区顶部边缘内，才按 7px 上推距离连续收拢；先淡出内容并收成胶囊，再从两侧收窄为液滴、融入顶部，轻微涟漪后露出 30×2px 横线。隐藏后的实际 Tauri 输入窗口为 40×5 logical px，而非一个透明的完整面板。静止磁吸不显示液态连接或涟漪。
+
+共用临界阻尼弹簧驱动位置、布局尺寸与隐藏进度，默认约 320ms 接近目标；反向拖动保留当前几何与速度。展开尺寸保持 420×540，停靠与展开意图独立；点击触发条可永久恢复，悬停确认 180ms 则临时恢复，移开 550ms 后重新隐藏。减少动态效果时直接呈现端点，不循环动画。
 
 窗口使用 availableMonitors/workArea 和物理鼠标坐标；位置/尺寸使用 PhysicalPosition/PhysicalSize。顶部任务栏场景把原生 viewport 裁至工作区内，避免透明窗口盖在任务栏上；内容的平移仅与实际原生 viewport 裁剪同步，隐藏不是纯 CSS。左右/底部工作区边界限制位置。跨 DPI 的阈值和触发高度按目标显示器缩放。
 
@@ -10,7 +12,9 @@
 
 拖动保留 pointer capture，pointer-up/cancel 结束手势，事件和原生写入串行/合并；显示器拓扑未变化时不打断动画，原生 viewport resize 不反向触发环境恢复。隐藏时 Canvas 取消 RAF/采样，岛体 inert/content-visibility:hidden，音频服务保持原样。编辑输入或打开对话框时不因移开鼠标自动收回。
 
-修改：src/docking.ts（独立状态/几何/生命周期），src/window.ts（原生桥接与恢复），src/dockingView.ts（低频可见性订阅/样式），src/docking.css，App.tsx（自然拖动/进入离开），Visualizer.tsx（暂停隐藏采样），main.tsx（样式），Tauri capability（读取显示器/鼠标）。没有模式切换按钮。
+修改：src/dockMotion.ts（已确认的液滴路径与弹簧），src/docking.ts（独立状态/原生几何/生命周期），src/window.ts（原生桥接与恢复），src/DockOutline.tsx 和 src/dockingView.ts（共享轮廓与低频可见性订阅），src/docking.css，App.tsx（自然拖动/进入离开），Visualizer.tsx（频谱中轴及暂停隐藏采样）。没有新增模式切换按钮。
+
+本次迁移验证：72 项 Vitest 测试、TypeScript 与 Vite 构建通过；包含位置/DPI/任务栏、双端一致轮廓、液滴/涟漪顺序、快速反向、可见性与原生输入区域测试。实际桌面包构建与运行验证另记录，以下历史记录对应旧裁剪版本。
 
 验证记录：
 

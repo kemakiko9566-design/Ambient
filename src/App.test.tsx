@@ -12,7 +12,7 @@ vi.mock('./SourceLibrary', () => ({ SourceLibrary: () => <div /> }));
 vi.mock('./audio', () => ({ audioService: { toggle: vi.fn(), stop: vi.fn(), mute: vi.fn(), volume: vi.fn() } }));
 vi.mock('./window', () => ({
   initializeWindow: async () => {}, dragWindow: vi.fn(async () => {}), setAlwaysOnTop: async () => {},
-  prepareWindowDrag: vi.fn(), moveWindowDrag: vi.fn(), finishWindowDrag: vi.fn(), enterWindowEdge: vi.fn(), leaveWindowEdge: vi.fn(),
+  prepareWindowDrag: vi.fn(), moveWindowDrag: vi.fn(), finishWindowDrag: vi.fn(), enterWindowEdge: vi.fn(), leaveWindowEdge: vi.fn(), revealWindowEdge: vi.fn(),
   changeMode: async (mode: 'collapsed' | 'expanded') => { useAmbient.getState().set({ mode }); },
 }));
 

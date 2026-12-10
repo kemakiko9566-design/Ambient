@@ -8,8 +8,9 @@ import { SourceLibrary } from './SourceLibrary';
 import { audioService } from './audio';
 import { useAmbient } from './store';
 
-import { changeMode, dragWindow, initializeWindow, setAlwaysOnTop, prepareWindowDrag, moveWindowDrag, finishWindowDrag, enterWindowEdge, leaveWindowEdge } from './window';
+import { changeMode, dragWindow, initializeWindow, setAlwaysOnTop, prepareWindowDrag, moveWindowDrag, finishWindowDrag, enterWindowEdge, leaveWindowEdge, revealWindowEdge } from './window';
 import { useDockSleeping } from './dockingView';
+import { DockOutline } from './DockOutline';
 import { Visualizer } from './Visualizer';
 import { NowPlayingVisual } from './NowPlayingVisual';
 
@@ -61,6 +62,7 @@ export function App() {
     if (state.mode !== 'expanded') return;
     const outside = (event: PointerEvent) => {
       if (event.target instanceof Node && !panel.current?.contains(event.target) &&
+        !(event.target instanceof Element && event.target.closest('.dock-viewport')) &&
         !(event.target instanceof Element && event.target.closest('.error-banner'))) void changeMode('collapsed');
     };
     document.addEventListener('pointerdown', outside);
@@ -68,13 +70,14 @@ export function App() {
   }, [state.mode]);
 
   const expand = () => { setTab('now'); void changeMode('expanded'); };
+  const dragPoint = (event: React.PointerEvent) => ({ x: isTauri() ? event.screenX : event.clientX, y: isTauri() ? event.screenY : event.clientY });
   async function quit() { audioService.stop(); if (isTauri()) await getCurrentWindow().close(); else state.set({ mode: 'collapsed', source: null }); }
   function beginDrag(event: React.PointerEvent) {
     if (event.button !== 0 || event.isPrimary === false) return;
     dragMoved.current = false;
-    if ((event.target as Element).closest('button:not(.capsule-body):not(.island-toggle), input, textarea, select, a, [role="dialog"], [contenteditable="true"]')) return;
+    if ((event.target as Element).closest('button:not(.capsule-body):not(.island-toggle):not(.dock-trigger), input, textarea, select, a, [role="dialog"], [contenteditable="true"]')) return;
     dragOrigin.current = { x: event.clientX, y: event.clientY, moved: false };
-    prepareWindowDrag({ x: event.screenX, y: event.screenY });
+    prepareWindowDrag(dragPoint(event));
     // Capture on the original target so a normal click still reaches its button.
     dragCapture.current = event.target as Element;
     dragCapture.current.setPointerCapture(event.pointerId);
@@ -82,19 +85,19 @@ export function App() {
   function moveDrag(event: React.PointerEvent) {
     const origin = dragOrigin.current;
     if (!origin) return;
-    if (origin.moved) { void moveWindowDrag({ x: event.screenX, y: event.screenY }); return; }
-    if (Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 5) {
+    if (origin.moved) { void moveWindowDrag(dragPoint(event)); return; }
+    if (Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 2) {
       origin.moved = true; dragMoved.current = true;
       // Keep pointer capture across native moves, including outside the window.
-      void dragWindow({ x: event.screenX, y: event.screenY }).catch(() => state.set({ error: '窗口拖动失败。' }));
-      void moveWindowDrag({ x: event.screenX, y: event.screenY });
+      void dragWindow(dragPoint(event)).catch(() => state.set({ error: '窗口拖动失败。' }));
+      void moveWindowDrag(dragPoint(event));
     }
   }
   const dragProps = {
     onPointerDown: beginDrag, onPointerMove: moveDrag,
     onPointerUp: (event: React.PointerEvent) => {
       if (dragOrigin.current?.moved) {
-        void moveWindowDrag({ x: event.screenX, y: event.screenY });
+        void moveWindowDrag(dragPoint(event));
         void finishWindowDrag();
       }
       if (dragCapture.current?.hasPointerCapture(event.pointerId)) dragCapture.current.releasePointerCapture(event.pointerId);
@@ -108,6 +111,7 @@ export function App() {
     {!isTauri() && <div className="preview-intro"><div className="wordmark"><AmbientMark size={23} /><span>ambient</span><span className="preview-badge">WEB PREVIEW</span></div><p>留一点空间，给音乐。</p><span>桌面上的安静陪伴</span></div>}
     <div className="dock-viewport" {...dragProps} onPointerEnter={enterWindowEdge} onPointerLeave={leaveWindowEdge}
       onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) leaveWindowEdge(); }}>
+    <DockOutline />
     <section ref={panel} inert={sleeping} aria-hidden={sleeping || undefined} tabIndex={-1} aria-label="Ambient 音乐播放器" className={`island ${state.mode} elsewhere-glass`} onClick={(event) => { if (state.mode === 'collapsed' && !(event.target as Element).closest('button, a, input')) expand(); }}>
       {state.mode !== 'expanded' ? <>
         <div className="island-handle" title="拖动移动窗口"><AmbientMark size={19} aria-hidden="true" /></div>
@@ -125,7 +129,7 @@ export function App() {
         <footer><Volume /><div className="footer-label"><span className="quiet-dot" />LESS UI. LESS NOISE. MORE FLOW.</div></footer>
       </>}
     </section>
-    <div className="dock-trigger" aria-hidden="true" />
+    <button className="dock-trigger" aria-label="恢复播放器" tabIndex={sleeping ? 0 : -1} onClick={revealWindowEdge} />
     </div>
     {state.error && <div className={`error-banner ${isTauri() && state.mode !== 'expanded' ? 'compact-error' : ''}`} role="alert"><span>{state.error}</span>{state.status === 'error' && <IconButton icon={RotateCcw} label="重试播放" onClick={() => void audioService.toggle()} />}<IconButton icon={X} label="关闭提示" onClick={() => state.set({ error: null })} /></div>}
     {!isTauri() && <div className="preview-footer"><span>单窗口 · 双音源 · 实时音频</span><a href="https://www.radio-browser.info/" target="_blank" rel="noreferrer">电台目录：Radio Browser <ExternalLink size={11} /></a></div>}

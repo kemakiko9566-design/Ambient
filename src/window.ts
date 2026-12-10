@@ -6,8 +6,9 @@ import type { IslandMode } from './types';
 import { DockingController, readDockMemory } from './docking';
 import type { DockFrame, DockMonitor, Point } from './docking';
 import { renderDockFrame } from './dockingView';
+import { CAPSULE } from './dockMotion';
 
-const sizes: Record<IslandMode, [number, number]> = { collapsed: [240, 54], expanded: [420, 540] };
+const sizes: Record<IslandMode, [number, number]> = { collapsed: [CAPSULE.width, CAPSULE.height], expanded: [420, 540] };
 const memoryKey = 'ambient-window-position-v1';
 let controller: DockingController | null = null;
 let initialization: Promise<void> | null = null;
@@ -110,7 +111,7 @@ export function initializeWindow() {
     }
   })().catch(async (error) => {
     initialization = null;
-    if (isTauri()) { const win = getCurrentWindow(); await win.setSize(new PhysicalSize(240, 54)).catch(() => {}); await win.show().catch(() => {}); }
+    if (isTauri()) { const win = getCurrentWindow(); await win.setSize(new PhysicalSize(...sizes.collapsed)).catch(() => {}); await win.show().catch(() => {}); }
     throw error;
   });
   return initialization;
@@ -161,6 +162,7 @@ export function enterWindowEdge() {
     controller?.refresh(values); controller?.enter();
   }).catch(() => {});
 }
+export function revealWindowEdge() { hoverRevision++; controller?.reveal(); }
 export function leaveWindowEdge() {
   if (document.querySelector('[role="dialog"]') || document.activeElement?.matches('input, textarea, select')) return;
   hoverRevision++;
