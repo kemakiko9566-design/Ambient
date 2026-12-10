@@ -93,7 +93,10 @@ export function App() {
   const dragProps = {
     onPointerDown: beginDrag, onPointerMove: moveDrag,
     onPointerUp: (event: React.PointerEvent) => {
-      if (dragOrigin.current?.moved) void finishWindowDrag();
+      if (dragOrigin.current?.moved) {
+        void moveWindowDrag({ x: event.screenX, y: event.screenY });
+        void finishWindowDrag();
+      }
       if (dragCapture.current?.hasPointerCapture(event.pointerId)) dragCapture.current.releasePointerCapture(event.pointerId);
       dragOrigin.current = null; dragCapture.current = null;
     },

@@ -16,7 +16,7 @@ let requested: DockFrame | null = null;
 let applying: Promise<void> | null = null;
 let prepared: Promise<Point> | null = null;
 let gesture = Promise.resolve();
-let pendingCursor: Point | null = null;
+let pendingCursor: Promise<Point> | null = null;
 let moving = false;
 let removeEnvironmentListeners: (() => void) | null = null;
 let lastRect: DockFrame['rect'] | null = null;
@@ -135,13 +135,15 @@ export function dragWindow(point: Point = { x: 0, y: 0 }) {
   return gesture;
 }
 export function moveWindowDrag(point: Point) {
-  pendingCursor = point;
+  // Sample at the input event, not after queued native writes or pointer release.
+  pendingCursor = isTauri() ? cursorPosition() : Promise.resolve(point);
+  void pendingCursor.catch(() => {});
   if (moving) return gesture;
   moving = true;
   gesture = gesture.catch(() => {}).then(async () => {
     while (pendingCursor) {
       const next = pendingCursor; pendingCursor = null;
-      controller?.move(isTauri() ? await cursorPosition() : next);
+      controller?.move(await next);
     }
   }).finally(() => { moving = false; });
   return gesture;

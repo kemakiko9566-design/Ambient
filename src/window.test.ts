@@ -17,6 +17,14 @@ beforeEach(async () => {
 });
 afterEach(() => { api.disposeWindowDocking(); document.body.innerHTML = ''; vi.useRealTimers(); vi.unstubAllGlobals(); });
 describe('native docking bridge', () => {
+  it('uses the drag input sample even when queued work finishes after the pointer has moved away', async () => {
+    await api.initializeWindow(); await settle();
+    api.prepareWindowDrag({ x: 0, y: 0 }); const start = api.dragWindow();
+    mocks.cursor.y = 100; const move = api.moveWindowDrag({ x: 0, y: 0 }); const end = api.finishWindowDrag();
+    mocks.cursor.y = 800;
+    await Promise.all([start, move, end]); await settle();
+    expect(mocks.position.mock.calls.at(-1)?.[0]).toMatchObject({ y: 80 });
+  });
   it('keeps a hidden trigger reachable with pinning off and restores the preference after detaching', async () => {
     const { useAmbient } = await import('./store'); useAmbient.getState().set({ alwaysOnTop: false });
     await api.initializeWindow(); await settle(); expect(mocks.top.mock.calls.at(-1)?.[0]).toBe(false);
