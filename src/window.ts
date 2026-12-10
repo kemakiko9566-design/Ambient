@@ -23,6 +23,7 @@ let lastRect: DockFrame['rect'] | null = null;
 let lastApplied: DockFrame | null = null;
 let writeFailure = false;
 let nativeFailures = 0;
+let hoverRevision = 0;
 
 async function monitors(): Promise<DockMonitor[]> {
   if (!isTauri()) return [{ scale: 1, bounds: { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight }, work: { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight } }];
@@ -144,9 +145,19 @@ export function moveWindowDrag(point: Point) {
 export function finishWindowDrag(cancelled = false) {
   gesture = gesture.catch(() => {}).then(() => controller?.end(cancelled)); return gesture;
 }
-export function enterWindowEdge() { controller?.enter(); }
+export function enterWindowEdge() {
+  const revision = ++hoverRevision;
+  if (!isTauri()) { controller?.enter(); return; }
+  // A disconnected display can relocate an unfocused hidden window without a DPI event.
+  // Refresh at the edge before revealing; no background monitor polling is needed.
+  void monitors().then((values) => {
+    if (revision !== hoverRevision) return;
+    controller?.refresh(values); controller?.enter();
+  }).catch(() => {});
+}
 export function leaveWindowEdge() {
   if (document.querySelector('[role="dialog"]') || document.activeElement?.matches('input, textarea, select')) return;
+  hoverRevision++;
   controller?.leave();
 }
 export async function setAlwaysOnTop(value: boolean) {
@@ -154,6 +165,7 @@ export async function setAlwaysOnTop(value: boolean) {
   catch { useAmbient.getState().set({ error: '置顶设置失败，请重试。' }); }
 }
 export function disposeWindowDocking() {
+  hoverRevision++;
   controller?.dispose(); controller = null; removeEnvironmentListeners?.(); removeEnvironmentListeners = null; initialization = null;
 }
 if (import.meta.hot) import.meta.hot.dispose(disposeWindowDocking);
