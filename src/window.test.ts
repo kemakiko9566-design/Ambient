@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-const mocks = vi.hoisted(() => ({ displayX: 0, cursor: { x: 500, y: 36 }, size: vi.fn(async (_size: unknown) => {}), position: vi.fn(async (_position: unknown) => {}), show: vi.fn(async () => {}), scale: vi.fn(async (_handler: unknown) => () => {}) }));
+const mocks = vi.hoisted(() => ({ displayX: 0, cursor: { x: 500, y: 36 }, top: vi.fn(async (_top: boolean) => {}), size: vi.fn(async (_size: unknown) => {}), position: vi.fn(async (_position: unknown) => {}), show: vi.fn(async () => {}), scale: vi.fn(async (_handler: unknown) => () => {}) }));
 vi.mock('@tauri-apps/api/core', () => ({ isTauri: () => true }));
 vi.mock('@tauri-apps/api/window', () => ({
   availableMonitors: async () => [{ name: 'Primary', scaleFactor: 1, position: { x: mocks.displayX, y: 0 }, size: { width: 1200, height: 900 }, workArea: { position: { x: mocks.displayX, y: 0 }, size: { width: 1200, height: 860 } } }],
   primaryMonitor: async () => null,
   cursorPosition: async () => ({ ...mocks.cursor }),
-  getCurrentWindow: () => ({ setSize: mocks.size, setPosition: mocks.position, show: mocks.show, setAlwaysOnTop: async () => {}, onScaleChanged: mocks.scale }),
+  getCurrentWindow: () => ({ setSize: mocks.size, setPosition: mocks.position, show: mocks.show, setAlwaysOnTop: mocks.top, onScaleChanged: mocks.scale }),
 }));
 let api: typeof import('./window');
 async function settle() { for (let i = 0; i < 20; i++) await Promise.resolve(); }
@@ -17,6 +17,18 @@ beforeEach(async () => {
 });
 afterEach(() => { api.disposeWindowDocking(); document.body.innerHTML = ''; vi.useRealTimers(); vi.unstubAllGlobals(); });
 describe('native docking bridge', () => {
+  it('keeps a hidden trigger reachable with pinning off and restores the preference after detaching', async () => {
+    const { useAmbient } = await import('./store'); useAmbient.getState().set({ alwaysOnTop: false });
+    await api.initializeWindow(); await settle(); expect(mocks.top.mock.calls.at(-1)?.[0]).toBe(false);
+    api.prepareWindowDrag({ x: 0, y: 0 }); await api.dragWindow(); mocks.cursor.y = 0;
+    await api.moveWindowDrag({ x: 0, y: 0 }); await api.finishWindowDrag(); await settle();
+    expect(mocks.top.mock.calls.at(-1)?.[0]).toBe(true);
+    await api.setAlwaysOnTop(false); expect(useAmbient.getState().alwaysOnTop).toBe(false);
+    api.leaveWindowEdge(); api.enterWindowEdge(); await vi.advanceTimersByTimeAsync(180); await settle();
+    mocks.cursor.y = 20; api.prepareWindowDrag({ x: 0, y: 0 }); await api.dragWindow(); mocks.cursor.y = 100;
+    await api.moveWindowDrag({ x: 0, y: 0 }); await api.finishWindowDrag(); await settle();
+    expect(mocks.top.mock.calls.at(-1)?.[0]).toBe(false); expect(useAmbient.getState().alwaysOnTop).toBe(false);
+  });
   it('recovers a hidden window on edge entry after a display is disconnected without a DPI event', async () => {
     await api.initializeWindow(); await settle();
     api.prepareWindowDrag({ x: 0, y: 0 }); await api.dragWindow();

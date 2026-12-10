@@ -24,6 +24,7 @@ let lastApplied: DockFrame | null = null;
 let writeFailure = false;
 let nativeFailures = 0;
 let hoverRevision = 0;
+let effectiveTop: boolean | null = null;
 
 async function monitors(): Promise<DockMonitor[]> {
   if (!isTauri()) return [{ scale: 1, bounds: { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight }, work: { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight } }];
@@ -42,6 +43,9 @@ function apply(frame: DockFrame) {
       const next = requested; requested = null;
       if (isTauri()) {
         const win = getCurrentWindow();
+        // Keep the tiny edge target reachable; free floating restores the user's preference.
+        const top = next.mode === 'hidden' || useAmbient.getState().alwaysOnTop;
+        if (top !== effectiveTop) { await win.setAlwaysOnTop(top); effectiveTop = top; }
         const position = async () => {
           if (!lastRect || lastRect.x !== next.rect.x || lastRect.y !== next.rect.y) await win.setPosition(new PhysicalPosition(next.rect.x, next.rect.y));
         };
@@ -102,7 +106,7 @@ export function initializeWindow() {
     removeEnvironmentListeners = () => { media.removeEventListener('change', reduced); unsubscribe(); window.removeEventListener('resize', refresh); window.removeEventListener('focus', refresh); nativeScale(); };
     if (isTauri()) {
       const win = getCurrentWindow();
-      await win.setAlwaysOnTop(useAmbient.getState().alwaysOnTop); await applying; await win.show();
+      await applying; await win.show();
     }
   })().catch(async (error) => {
     initialization = null;
@@ -161,7 +165,13 @@ export function leaveWindowEdge() {
   controller?.leave();
 }
 export async function setAlwaysOnTop(value: boolean) {
-  try { if (isTauri()) await getCurrentWindow().setAlwaysOnTop(value); useAmbient.getState().set({ alwaysOnTop: value }); }
+  try {
+    if (isTauri()) {
+      const top = value || lastApplied?.mode === 'hidden';
+      await getCurrentWindow().setAlwaysOnTop(top); effectiveTop = top;
+    }
+    useAmbient.getState().set({ alwaysOnTop: value });
+  }
   catch { useAmbient.getState().set({ error: '置顶设置失败，请重试。' }); }
 }
 export function disposeWindowDocking() {
