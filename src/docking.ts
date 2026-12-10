@@ -6,7 +6,7 @@ export interface Rect extends Point { width: number; height: number }
 export interface DockMonitor { name?: string; scale: number; bounds: Rect; work: Rect }
 export interface DockFrame {
   rect: Rect; offset: number; fullHeight: number; fullWidth?: number; scale: number;
-  mode: DockMode; sleeping: boolean; dragging: boolean; motion?: DockMotion;
+  mode: DockMode; sleeping: boolean; dragging: boolean; motion?: DockMotion; layoutOpacity?: number;
 }
 export interface DockMemory { version: 1; mode: DockMode; x: number; y: number; monitor: Rect; scale: number }
 export interface DockPort {
@@ -78,7 +78,8 @@ export class DockingController {
     const viewportHeight = Math.min(a.height, Math.max(DOCK.strip * scale, Math.ceil(motion.y + motion.height), 7 * scale * Math.sin(Math.PI * motion.ripple)));
     this.port.apply({ rect: { x: Math.round(clamp(this.state.x - viewportWidth / 2, a.x, a.x + a.width - viewportWidth)), y: Math.round(this.state.y), width: Math.round(viewportWidth), height: Math.round(viewportHeight) },
       fullWidth: Math.min(this.target.w * scale, a.width), fullHeight: Math.min(this.target.h * scale, a.height), offset: -motion.y, scale,
-      motion, mode: this.mode, sleeping: !this.drag && this.state.p >= .9999, dragging: !!this.drag });
+      motion, layoutOpacity: this.target.w > CAPSULE.width ? smooth(.08, .8, (this.state.w - CAPSULE.width) / (this.target.w - CAPSULE.width)) : 1,
+      mode: this.mode, sleeping: !this.drag && this.state.p >= .9999, dragging: !!this.drag });
   }
   private remember() {
     this.port.save({ version: 1, mode: this.mode, x: this.state.x - this.target.w * this.monitor.scale / 2, y: this.state.y, monitor: this.monitor.bounds, scale: this.monitor.scale });

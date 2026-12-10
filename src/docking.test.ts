@@ -83,6 +83,16 @@ describe('water-drop docking', () => {
     controller.setReduced(true); drag(-10); controller.end(); expect(current().sleeping).toBe(true); expect(rafs.size).toBe(0);
     controller.reveal(); expect(current().rect.height).toBe(36); expect(rafs.size).toBe(0);
   });
+  it('does not flash content when hide reverses an unfinished panel expansion', () => {
+    controller.resize(420, 540); tick(); tick();
+    const alpha = current().layoutOpacity;
+    drag(-10); expect(current().layoutOpacity).toBe(alpha);
+    expect(current().motion?.progress).toBe(0);
+    tick(); const partial = current();
+    controller.move({ x: 600, y: 50 }); expect(current().layoutOpacity).toBe(partial.layoutOpacity);
+    expect(current().motion?.progress).toBe(partial.motion?.progress);
+    controller.end(); settle(); expect(current().layoutOpacity).toBe(1);
+  });
 });
 describe('native geometry, memory and displays', () => {
   it('keeps the real input viewport below a top taskbar and inside the work area', () => {

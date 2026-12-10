@@ -36,4 +36,11 @@ describe('shared DOM motion renderer', () => {
     setup(); draw(.88); const browser = document.querySelector('svg')!.innerHTML;
     setup(); draw(.88, true); expect(document.querySelector('svg')!.innerHTML).toBe(browser);
   });
+  it('makes the emerging edge line interactive before the animation has fully settled', () => {
+    setup(); const trigger = document.createElement('button'); trigger.className = 'dock-trigger'; document.querySelector('main')!.append(trigger);
+    const host = draw(.97);
+    expect(host.classList.contains('dock-sleeping')).toBe(false);
+    expect(host.classList.contains('dock-edge-active')).toBe(true); expect(trigger.tabIndex).toBe(0);
+    draw(0); expect(host.classList.contains('dock-edge-active')).toBe(false); expect(trigger.tabIndex).toBe(-1);
+  });
 });

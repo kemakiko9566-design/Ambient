@@ -14,7 +14,7 @@
 
 修改：src/dockMotion.ts（已确认的液滴路径与弹簧），src/docking.ts（独立状态/原生几何/生命周期），src/window.ts（原生桥接与恢复），src/DockOutline.tsx 和 src/dockingView.ts（共享轮廓与低频可见性订阅），src/docking.css，App.tsx（自然拖动/进入离开），Visualizer.tsx（频谱中轴及暂停隐藏采样）。没有新增模式切换按钮。
 
-本次迁移验证：72 项 Vitest 测试、TypeScript 与 Vite 构建通过；包含位置/DPI/任务栏、双端一致轮廓、液滴/涟漪顺序、快速反向、可见性与原生输入区域测试。实际桌面包构建与运行验证另记录，以下历史记录对应旧裁剪版本。
+本次迁移验证：74 项 Vitest 测试、TypeScript 与 Vite 构建通过；包含位置/DPI/任务栏、双端一致轮廓、液滴/涟漪顺序、快速反向、展开中隐藏的透明度连续性、横线浮现时的可交互性、可见性与原生输入区域测试。实际桌面包构建与运行验证另记录，以下历史记录对应旧裁剪版本。
 
 验证记录：
 

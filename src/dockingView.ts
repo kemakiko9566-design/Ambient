@@ -20,13 +20,17 @@ export function renderDockFrame(frame: DockFrame, native: boolean) {
     host.classList.toggle('dock-sleeping', frame.sleeping);
     host.classList.toggle('dock-dragging', frame.dragging);
     const motion = frame.motion ?? dockMotion(frame.rect.width, frame.fullHeight, frame.sleeping ? 1 : 0, frame.scale);
+    const edgeActive = frame.sleeping || (frame.mode === 'hidden' && motion.handle > .01);
+    host.classList.toggle('dock-edge-active', edgeActive);
+    const trigger = host.querySelector<HTMLButtonElement>('.dock-trigger');
+    if (trigger) trigger.tabIndex = edgeActive ? 0 : -1;
     const width = frame.rect.width / frame.scale, height = frame.rect.height / frame.scale;
     const w = motion.width / frame.scale, h = motion.height / frame.scale, y = motion.y / frame.scale;
     const layoutWidth = (frame.fullWidth ?? frame.rect.width) / frame.scale;
     host.style.setProperty('--dock-left', `${(width - layoutWidth) / 2}px`);
     host.style.setProperty('--dock-offset', `${y}px`);
     const expansionOpacity = layoutWidth > CAPSULE.width ? smooth(.08, .8, (w - CAPSULE.width) / (layoutWidth - CAPSULE.width)) : 1;
-    host.style.setProperty('--dock-alpha', `${motion.content * (motion.progress > 0 ? 1 : expansionOpacity)}`);
+    host.style.setProperty('--dock-alpha', `${motion.content * (frame.layoutOpacity ?? (motion.progress > 0 ? 1 : expansionOpacity))}`);
     host.style.setProperty('--dock-details', `${motion.detail}`);
     const svg = host.querySelector<SVGElement>('.dock-outline');
     if (svg) {
