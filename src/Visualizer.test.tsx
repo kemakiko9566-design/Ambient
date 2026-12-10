@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Visualizer } from './Visualizer';
 import { useAmbient } from './store';
+import { renderDockFrame } from './dockingView';
 const analyser = { fftSize: 2048, frequencyBinCount: 1024, getByteTimeDomainData: vi.fn((data: Uint8Array) => data.fill(180)), getByteFrequencyData: vi.fn((data: Uint8Array) => data.fill(120)) };
 vi.mock('./audio', () => ({ audioService: { getAnalyser: () => analyser } }));
 let root: ReturnType<typeof createRoot>, container: HTMLDivElement;
@@ -28,6 +29,16 @@ beforeEach(() => {
 });
 afterEach(() => { act(() => root.unmount()); container.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 describe('actual audio canvas lifecycle', () => {
+  it('stops canvas sampling while edge-hidden and resumes without changing playback', () => {
+    tick(100);
+    const frame = { rect: { x: 0, y: 0, width: 240, height: 5 }, offset: 49, fullHeight: 54, scale: 1, mode: 'hidden' as const, sleeping: true, dragging: false };
+    act(() => renderDockFrame(frame, true));
+    expect(frames.size).toBe(0); const reads = analyser.getByteTimeDomainData.mock.calls.length;
+    tick(300); expect(analyser.getByteTimeDomainData).toHaveBeenCalledTimes(reads);
+    expect(useAmbient.getState().status).toBe('playing');
+    act(() => renderDockFrame({ ...frame, sleeping: false, offset: 0 }, true)); tick(500);
+    expect(analyser.getByteTimeDomainData).toHaveBeenCalledTimes(reads + 1);
+  });
   it('keeps real samples for pause decay and then stops scheduling', () => {
     tick(100); expect(analyser.getByteTimeDomainData).toHaveBeenCalledOnce();
     const playingY = context.lineTo.mock.calls.at(-1)![1];

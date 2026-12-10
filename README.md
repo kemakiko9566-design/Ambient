@@ -1,5 +1,7 @@
 # Ambient
 
+Edge Docking（Core）：拖到屏幕顶部附近自动吸附，继续向上推则收入边缘，只留下约 5px 触发区；悬停滑出，移开延迟收回，向下拖动恢复自由悬浮。无需模式按钮。停靠与展开/收缩独立，隐藏时暂停 Canvas 工作而保持音乐播放。实现与验收记录见 [Edge Docking](docs/EDGE_DOCKING.md)。
+
 Windows 桌面灵动岛音乐播放器，基于 Tauri 2、React、TypeScript 和 Canvas。
 
 ## 在线预览（GitHub Pages）

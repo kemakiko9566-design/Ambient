@@ -3,9 +3,11 @@ import { audioService } from './audio';
 import { useAmbient } from './store';
 import type { VisualMode } from './types';
 import { drawSoundField, soundEnergy } from './soundField';
+import { useDockSleeping } from './dockingView';
 
 export function Visualizer({ compact = false, mode, ambient = false }: { compact?: boolean; mode?: VisualMode; ambient?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const sleeping = useDockSleeping();
   // Retain the last actual samples across playing -> paused effect transitions.
   const samples = useRef({ wave: new Float32Array(160), spectrum: new Float32Array(32) });
   const fieldEnergy = useRef(0);
@@ -19,6 +21,7 @@ export function Visualizer({ compact = false, mode, ambient = false }: { compact
     return () => preference.removeEventListener('change', update);
   }, []);
   useEffect(() => {
+    if (sleeping) return;
     const canvas = ref.current!;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -96,6 +99,6 @@ export function Visualizer({ compact = false, mode, ambient = false }: { compact
     const resize = new ResizeObserver(() => { last = 0; schedule(); }); resize.observe(canvas);
     schedule();
     return () => { cancel(); observer.disconnect(); resize.disconnect(); document.removeEventListener('visibilitychange', visibility); };
-  }, [status, displayMode, compact, reducedMotion, systemReduced, analysisAvailable, ambient]);
+  }, [status, displayMode, compact, reducedMotion, systemReduced, analysisAvailable, ambient, sleeping]);
   return <canvas ref={ref} className={compact ? 'visualizer compact' : 'visualizer'} aria-label={displayMode === 'waveform' ? '实时音频波形' : '实时音频频谱'} role="img" />;
 }

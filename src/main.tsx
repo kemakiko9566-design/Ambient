@@ -5,6 +5,7 @@ import './styles.css';
 import './library.css';
 import './elsewhere.css';
 import './typography.css';
+import './docking.css';
 import { migratePreviousSource, restoreLastSource } from './library';
 import { useAmbient } from './store';
 import { isTauri } from '@tauri-apps/api/core';

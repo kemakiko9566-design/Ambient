@@ -1,0 +1,28 @@
+/* Native viewport clipping leaves only a 5px input region, including above a top taskbar. */
+.docking-ready.native { display:block; padding:0; }
+.desktop-window .docking-ready.native .island.elsewhere-glass,
+.docking-ready.preview .island.elsewhere-glass {
+  width:var(--dock-width); height:var(--dock-height);
+  transform:translateY(var(--dock-offset));
+  transition:none;
+}
+.docking-ready.preview { padding:0; }
+.docking-ready.preview .island { margin:0; }
+.docking-ready.preview .dock-viewport {
+  position:fixed; left:var(--dock-x); top:var(--dock-y);
+  width:var(--dock-width); height:var(--dock-visible-height);
+  overflow:hidden; z-index:2;
+}
+.docking-ready.native .dock-viewport { position:relative; width:100%; height:100%; overflow:hidden; }
+.dock-trigger { display:none; }
+.dock-sleeping .dock-trigger {
+  display:block; position:absolute; top:0; left:0; width:100%; height:5px;
+  background:transparent; cursor:grab;
+}
+.dock-sleeping .dock-trigger::after {
+  content:''; display:block; width:76px; height:4px; margin:0 auto;
+  border-radius:0 0 4px 4px; background:#a78bfa99;
+}
+.dock-sleeping .island { visibility:hidden; pointer-events:none; content-visibility:hidden; }
+.dock-dragging, .dock-dragging * { cursor:grabbing!important; }
+.dock-viewport { touch-action:none; }

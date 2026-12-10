@@ -1,0 +1,45 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+const mocks = vi.hoisted(() => ({ cursor: { x: 500, y: 36 }, size: vi.fn(async (_size: unknown) => {}), position: vi.fn(async (_position: unknown) => {}), show: vi.fn(async () => {}), scale: vi.fn(async (_handler: unknown) => () => {}) }));
+vi.mock('@tauri-apps/api/core', () => ({ isTauri: () => true }));
+vi.mock('@tauri-apps/api/window', () => ({
+  availableMonitors: async () => [{ name: 'Primary', scaleFactor: 1, position: { x: 0, y: 0 }, size: { width: 1200, height: 900 }, workArea: { position: { x: 0, y: 0 }, size: { width: 1200, height: 860 } } }],
+  primaryMonitor: async () => null,
+  cursorPosition: async () => ({ ...mocks.cursor }),
+  getCurrentWindow: () => ({ setSize: mocks.size, setPosition: mocks.position, show: mocks.show, setAlwaysOnTop: async () => {}, onScaleChanged: mocks.scale }),
+}));
+let api: typeof import('./window');
+async function settle() { for (let i = 0; i < 20; i++) await Promise.resolve(); }
+beforeEach(async () => {
+  vi.resetModules(); vi.clearAllMocks(); vi.useFakeTimers(); localStorage.clear();
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  document.body.innerHTML = '<main><div class="dock-viewport"><section class="island"></section></div></main>';
+  mocks.cursor = { x: 500, y: 36 }; api = await import('./window');
+});
+afterEach(() => { api.disposeWindowDocking(); document.body.innerHTML = ''; vi.useRealTimers(); vi.unstubAllGlobals(); });
+describe('native docking bridge', () => {
+  it('uses real native viewport changes and preserves playback through hide/reveal/layout changes', async () => {
+    const { useAmbient } = await import('./store'); useAmbient.getState().set({ status: 'playing', mode: 'collapsed' });
+    await api.initializeWindow(); await settle();
+    api.prepareWindowDrag({ x: 0, y: 0 }); await api.dragWindow();
+    mocks.cursor.y = 0; await api.moveWindowDrag({ x: 0, y: 0 }); await api.finishWindowDrag(); await settle();
+    expect(mocks.size.mock.calls.at(-1)?.[0]).toMatchObject({ width: 240, height: 5 });
+    expect(document.querySelector('main')?.classList.contains('dock-sleeping')).toBe(true);
+    api.leaveWindowEdge(); api.enterWindowEdge(); await vi.advanceTimersByTimeAsync(180); await settle();
+    expect(mocks.size.mock.calls.at(-1)?.[0]).toMatchObject({ width: 240, height: 54 });
+    await api.changeMode('expanded'); await settle();
+    expect(mocks.size.mock.calls.at(-1)?.[0]).toMatchObject({ width: 420, height: 540 });
+    expect(useAmbient.getState().status).toBe('playing'); expect(useAmbient.getState().mode).toBe('expanded');
+    api.leaveWindowEdge(); await vi.advanceTimersByTimeAsync(550); await settle();
+    expect(mocks.size.mock.calls.at(-1)?.[0]).toMatchObject({ width: 420, height: 5 });
+    expect(localStorage.getItem('ambient-window-position-v1')).toContain('hidden');
+  });
+  it('recovers to a full visible window if a native viewport write fails', async () => {
+    await api.initializeWindow(); await settle();
+    mocks.size.mockRejectedValueOnce(new Error('Native write failed'));
+    await api.changeMode('expanded'); await settle();
+    expect(mocks.show).toHaveBeenCalled();
+    expect(mocks.size.mock.calls.at(-1)?.[0]).toMatchObject({ height: 54 });
+    const { useAmbient } = await import('./store'); expect(useAmbient.getState().error).toContain('窗口位置调整失败');
+    expect(useAmbient.getState().mode).toBe('collapsed');
+  });
+});
