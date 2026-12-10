@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-const mocks = vi.hoisted(() => ({ displayX: 0, cursor: { x: 500, y: 36 }, top: vi.fn(async (_top: boolean) => {}), size: vi.fn(async (_size: unknown) => {}), position: vi.fn(async (_position: unknown) => {}), show: vi.fn(async () => {}), scale: vi.fn(async (_handler: unknown) => () => {}) }));
+const mocks = vi.hoisted(() => ({ displayX: 0, displayScale: 1, cursor: { x: 500, y: 36 }, top: vi.fn(async (_top: boolean) => {}), size: vi.fn(async (_size: unknown) => {}), position: vi.fn(async (_position: unknown) => {}), show: vi.fn(async () => {}), scale: vi.fn(async (_handler: unknown) => () => {}) }));
 vi.mock('@tauri-apps/api/core', () => ({ isTauri: () => true }));
 vi.mock('@tauri-apps/api/window', () => ({
-  availableMonitors: async () => [{ name: 'Primary', scaleFactor: 1, position: { x: mocks.displayX, y: 0 }, size: { width: 1200, height: 900 }, workArea: { position: { x: mocks.displayX, y: 0 }, size: { width: 1200, height: 860 } } }],
+  availableMonitors: async () => [{ name: 'Primary', scaleFactor: mocks.displayScale, position: { x: mocks.displayX, y: 0 }, size: { width: 1200, height: 900 }, workArea: { position: { x: mocks.displayX, y: 0 }, size: { width: 1200, height: 860 } } }],
   primaryMonitor: async () => null,
   cursorPosition: async () => ({ ...mocks.cursor }),
   getCurrentWindow: () => ({ setSize: mocks.size, setPosition: mocks.position, show: mocks.show, setAlwaysOnTop: mocks.top, onScaleChanged: mocks.scale }),
@@ -13,10 +13,21 @@ beforeEach(async () => {
   vi.resetModules(); vi.clearAllMocks(); vi.useFakeTimers(); localStorage.clear();
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
   document.body.innerHTML = '<main><div class="dock-viewport"><section class="island"></section></div></main>';
-  mocks.displayX = 0; mocks.cursor = { x: 500, y: 36 }; api = await import('./window');
+  mocks.displayX = 0; mocks.displayScale = 1; mocks.cursor = { x: 500, y: 36 }; api = await import('./window');
 });
 afterEach(() => { api.disposeWindowDocking(); document.body.innerHTML = ''; vi.useRealTimers(); vi.unstubAllGlobals(); });
 describe('native docking bridge', () => {
+  it('captures pointer-down before delayed native cursor sampling, with DPI conversion', async () => {
+    mocks.displayScale = 1.5;
+    await api.initializeWindow(); await settle();
+    // The cursor IPC is already seeing the end of a very fast drag. The actual
+    // pointer-down was 20 logical pixels below the top of the settled viewport.
+    mocks.cursor = { x: 600, y: 0 };
+    api.prepareWindowDrag({ x: 0, y: 0 }, { x: 76, y: 20 });
+    await api.dragWindow(); await api.moveWindowDrag({ x: 0, y: 0 }); await api.finishWindowDrag(); await settle();
+    expect(mocks.size.mock.calls.at(-1)?.[0]).toMatchObject({ width: 60, height: 8 });
+    expect(document.querySelector('main')?.dataset.dock).toBe('hidden');
+  });
   it('uses the drag input sample even when queued work finishes after the pointer has moved away', async () => {
     await api.initializeWindow(); await settle();
     api.prepareWindowDrag({ x: 0, y: 0 }); const start = api.dragWindow();

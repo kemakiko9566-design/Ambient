@@ -124,8 +124,13 @@ export function changeMode(mode: IslandMode) {
   }).catch(() => useAmbient.getState().set({ error: '窗口尺寸调整失败，请重试。' }));
   return serial;
 }
-export function prepareWindowDrag(point: Point) {
-  prepared = isTauri() ? cursorPosition() : Promise.resolve(point);
+export function prepareWindowDrag(point: Point, localPoint?: Point) {
+  // Capture the pointer-down origin synchronously. A delayed cursorPosition IPC may
+  // otherwise return the pointer-up position during a quick native drag.
+  const frame = lastApplied;
+  prepared = isTauri() && localPoint && frame
+    ? Promise.resolve({ x: frame.rect.x + localPoint.x * frame.scale, y: frame.rect.y + localPoint.y * frame.scale })
+    : isTauri() ? cursorPosition() : Promise.resolve(point);
   void prepared.catch(() => {});
 }
 export function dragWindow(point: Point = { x: 0, y: 0 }) {

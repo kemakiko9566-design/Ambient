@@ -77,7 +77,7 @@ export function App() {
     dragMoved.current = false;
     if ((event.target as Element).closest('button:not(.capsule-body):not(.island-toggle):not(.dock-trigger), input, textarea, select, a, [role="dialog"], [contenteditable="true"]')) return;
     dragOrigin.current = { x: event.clientX, y: event.clientY, moved: false };
-    prepareWindowDrag(dragPoint(event));
+    prepareWindowDrag(dragPoint(event), { x: event.clientX, y: event.clientY });
     // Capture on the original target so a normal click still reaches its button.
     dragCapture.current = event.target as Element;
     dragCapture.current.setPointerCapture(event.pointerId);
