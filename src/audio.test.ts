@@ -60,6 +60,12 @@ describe('application audio lifetime', () => {
     expect(useAmbient.getState().analysisAvailable).toBe(false);
     expect(FakeAudio.instances[0].crossOrigin).toBeNull();
   });
+  it('clears stale sampling availability after falling back to direct radio output', async () => {
+    await service.select(radio('a')); useAmbient.getState().set({ analysisAvailable: true });
+    const audio = FakeAudio.instances[0]; audio.error = { code: 2 }; audio.dispatchEvent(new Event('error'));
+    expect(audio.crossOrigin).toBeNull(); expect(useAmbient.getState().status).toBe('playing');
+    expect(useAmbient.getState().analysisAvailable).toBe(false); expect(service.getAnalyser()).toBeNull();
+  });
   it('reports timeout and pauses pending media', async () => {
     vi.useFakeTimers();
     await service.select(radio('a'));

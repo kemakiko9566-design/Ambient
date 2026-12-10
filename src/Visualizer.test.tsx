@@ -29,6 +29,21 @@ beforeEach(() => {
 });
 afterEach(() => { act(() => root.unmount()); container.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 describe('actual audio canvas lifecycle', () => {
+  it('shows labelled playback activity without pretending to sample an unavailable stream', () => {
+    act(() => { useAmbient.getState().set({ visualMode: 'spectrum', analysisAvailable: false }); root.render(<Visualizer compact />); });
+    tick(100); const first = context.roundRect.mock.calls.map((bar) => bar[3]);
+    tick(400); expect(context.roundRect.mock.calls.slice(8).map((bar) => bar[3])).not.toEqual(first);
+    expect(analyser.getByteFrequencyData).not.toHaveBeenCalled();
+    expect(container.querySelector('canvas')?.getAttribute('aria-label')).toContain('非实时频谱');
+    act(() => useAmbient.getState().set({ status: 'paused' }));
+    for (let time = 500; time < 2500; time += 100) tick(time);
+    expect(frames.size).toBe(0);
+  });
+  it('respects reduced motion for unavailable-analysis playback', () => {
+    act(() => useAmbient.getState().set({ analysisAvailable: false, visualMode: 'spectrum', reducedMotion: true }));
+    tick(100); expect(frames.size).toBe(0);
+    expect(context.roundRect.mock.calls.every((bar) => bar[3] === 2)).toBe(true);
+  });
   it('stops canvas sampling while edge-hidden and resumes without changing playback', () => {
     tick(100);
     const frame = { rect: { x: 0, y: 0, width: 240, height: 5 }, offset: 49, fullHeight: 54, scale: 1, mode: 'hidden' as const, sleeping: true, dragging: false };

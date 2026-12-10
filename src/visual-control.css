@@ -1,0 +1,22 @@
+.visual-control { position: relative; }
+.visual-control .visual-trigger { display: block; width: 100%; cursor: pointer; }
+.visual-trigger:focus-visible { outline: 1px solid #dfc9f766; outline-offset: 2px; }
+.visual-switch-hint { position: absolute; top: 4px; right: 8px; color: #cbbbd7; opacity: 0; transition: opacity .15s; }
+.visual-trigger:hover .visual-switch-hint,
+.visual-trigger:focus-visible .visual-switch-hint { opacity: .65; }
+.visual-choices {
+  position: absolute; z-index: 2; bottom: 8px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 4px; padding: 5px; max-width: 100%; border-radius: 14px;
+  background: #251c30f5; border: 1px solid #dfc9f726; box-shadow: 0 4px 16px #0004;
+}
+.visual-choices button {
+  display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px;
+  padding: 7px 10px; border-radius: 9px; background: transparent; color: #bbaaC6;
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.visual-choices button:hover { background: #dfc9f710; color: #f1e4fc; }
+.visual-choices button[aria-pressed="true"] { background: #dfc9f71b; color: #ebd8ff; }
+.visual-choice-check { visibility: hidden; }
+.visual-choices button[aria-pressed="true"] .visual-choice-check { visibility: visible; }
+.visual-choices button:focus-visible { outline: 1px solid #dfc9f766; outline-offset: 1px; }
+@media (hover: none) { .visual-switch-hint { opacity: .45; } }

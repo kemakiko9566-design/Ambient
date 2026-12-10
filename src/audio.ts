@@ -64,6 +64,7 @@ export class AudioService {
   private releaseCapture() {
     this.node?.disconnect(); this.node = null;
     this.stream?.getTracks().forEach((track) => track.stop()); this.stream = null;
+    this.set({ analysisAvailable: false });
   }
   private releaseUrl() { if (this.objectUrl) URL.revokeObjectURL(this.objectUrl); this.objectUrl = null; }
   private startTimer(generation: number) {

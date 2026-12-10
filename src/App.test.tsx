@@ -43,6 +43,30 @@ afterEach(() => {
 const body = () => container.querySelector('.capsule-body')!;
 function click(target: Element) { act(() => target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))); }
 describe('island click interaction', () => {
+  it('uses the Moment page and switches visualization directly from its graphic', () => {
+    click(body());
+    act(() => useAmbient.getState().set({ status: 'playing' }));
+    expect([...container.querySelectorAll('nav button')].map((button) => button.textContent)).toEqual(['此刻', '音源']);
+    const graphic = container.querySelector('.visual-trigger')!;
+    click(graphic);
+    click([...container.querySelectorAll('.visual-choices button')].find((button) => button.textContent === '波形')!);
+    expect(useAmbient.getState().visualMode).toBe('waveform');
+    expect(container.querySelector('.visual-choices')).toBeNull();
+    expect(document.activeElement).toBe(graphic);
+    expect(useAmbient.getState().status).toBe('playing');
+    expect(audioService.toggle).not.toHaveBeenCalled();
+    expect(dragWindow).not.toHaveBeenCalled();
+    click(graphic);
+    click([...container.querySelectorAll('.visual-choices button')].find((button) => button.textContent === '频谱')!);
+    expect(useAmbient.getState().visualMode).toBe('spectrum');
+  });
+  it('dismisses the graphic choices with Escape before collapsing the player', () => {
+    click(body()); click(container.querySelector('.visual-trigger')!);
+    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    expect(container.querySelector('.visual-choices')).toBeNull(); expect(useAmbient.getState().mode).toBe('expanded');
+    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    expect(useAmbient.getState().mode).toBe('collapsed');
+  });
   it('expands with one click and closes with one click on the top', () => {
     expect(container.querySelector('.capsule-mode')).toBeNull();
     click(body());

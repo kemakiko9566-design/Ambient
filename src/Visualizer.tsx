@@ -33,6 +33,7 @@ export function Visualizer({ compact = false, mode, ambient = false }: { compact
     const saved = displayMode === 'waveform' ? samples.current.wave : samples.current.spectrum;
     if (displayMode === 'spectrum' && compact) saved.fill(0, spectrumCount);
     const active = status === 'playing' && analysisAvailable && analyser && !reducedMotion && !systemReduced;
+    const playbackIndicator = status === 'playing' && (!analysisAvailable || !analyser) && !reducedMotion && !systemReduced;
     const visible = () => !document.hidden && intersecting;
     const cancel = () => { if (frame) cancelAnimationFrame(frame); frame = 0; };
     const schedule = () => { if (!frame && visible()) frame = requestAnimationFrame(draw); };
@@ -67,7 +68,9 @@ export function Visualizer({ compact = false, mode, ambient = false }: { compact
         ctx.beginPath();
         for (let i = 0; i < saved.length; i++) {
           const real = (time[Math.floor(i * time.length / saved.length)] - 128) / 128;
-          saved[i] = reading ? Math.max(-.95, Math.min(.95, real * 1.6)) : saved[i] * decay;
+          saved[i] = reading ? Math.max(-.95, Math.min(.95, real * 1.6)) : playbackIndicator
+            ? Math.sin(i / (saved.length - 1) * Math.PI * 4 + now / 850) * .18 * Math.sin(i / (saved.length - 1) * Math.PI)
+            : saved[i] * decay;
           const x = i * width / (saved.length - 1), y = height / 2 + saved[i] * height * .42;
           if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
@@ -80,16 +83,17 @@ export function Visualizer({ compact = false, mode, ambient = false }: { compact
           const start = Math.floor(Math.pow(frequency.length, i / count));
           const end = Math.max(start + 1, Math.floor(Math.pow(frequency.length, (i + 1) / count)));
           let sum = 0; for (let bin = start; bin < end; bin++) sum += frequency[bin] ?? 0;
-          const target = reading ? sum / (end - start) / 255 : 0;
+          const target = reading ? sum / (end - start) / 255 : playbackIndicator
+            ? .18 + .22 * (1 + Math.sin(now / 650 + i * .8)) / 2 : 0;
           const responseTime = target > saved[i] ? 150 : 300;
           const response = 1 - Math.exp(-elapsed / responseTime);
-          saved[i] = reading ? saved[i] + (target - saved[i]) * response : saved[i] * decay;
+          saved[i] = reading || playbackIndicator ? saved[i] + (target - saved[i]) * response : saved[i] * decay;
           const barHeight = Math.max(compact ? 3 : 2, saved[i] * height * .85);
           ctx.beginPath(); ctx.roundRect(i * (barWidth + gap), height - barHeight, barWidth, barHeight, Math.min(2, barWidth / 2)); ctx.fill();
         }
       }
       const energy = saved.reduce((sum, value) => sum + Math.abs(value), 0);
-      if (reading || energy > .02 || (ambient && fieldEnergy.current > .002)) schedule();
+      if (reading || playbackIndicator || energy > .02 || (ambient && fieldEnergy.current > .002)) schedule();
       else { saved.fill(0); fieldEnergy.current = 0; }
     };
     const visibility = () => { cancel(); last = 0; schedule(); };
@@ -100,5 +104,8 @@ export function Visualizer({ compact = false, mode, ambient = false }: { compact
     schedule();
     return () => { cancel(); observer.disconnect(); resize.disconnect(); document.removeEventListener('visibilitychange', visibility); };
   }, [status, displayMode, compact, reducedMotion, systemReduced, analysisAvailable, ambient, sleeping]);
-  return <canvas ref={ref} className={compact ? 'visualizer compact' : 'visualizer'} aria-label={displayMode === 'waveform' ? '实时音频波形' : '实时音频频谱'} role="img" />;
+  const label = status === 'playing' && !analysisAvailable
+    ? `${reducedMotion || systemReduced ? '静态播放状态' : '播放状态动画'}（非实时频谱）`
+    : displayMode === 'waveform' ? '实时音频波形' : '实时音频频谱';
+  return <canvas ref={ref} className={compact ? 'visualizer compact' : 'visualizer'} aria-label={label} title={label} role="img" />;
 }
