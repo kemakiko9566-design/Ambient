@@ -74,7 +74,9 @@ export class DockingController {
     if (this.disposed) return;
     const scale = this.monitor.scale, a = this.monitor.work;
     const motion = dockMotion(this.width, this.height, this.state.p, scale);
-    const viewportWidth = Math.min(a.width, Math.max(40 * scale, this.width * (1 - smooth(.84, .99, this.state.p)) + 40 * scale * smooth(.84, .99, this.state.p)));
+    const ripplePulse = Math.sin(Math.PI * motion.ripple);
+    const rippleWidth = (28 + 102 * motion.ripple) * scale * smooth(0, .08, ripplePulse);
+    const viewportWidth = Math.min(a.width, Math.max(40 * scale, rippleWidth, this.width * (1 - smooth(.84, .99, this.state.p)) + 40 * scale * smooth(.84, .99, this.state.p)));
     const viewportHeight = Math.min(a.height, Math.max(DOCK.strip * scale, Math.ceil(motion.y + motion.height), 7 * scale * Math.sin(Math.PI * motion.ripple)));
     this.port.apply({ rect: { x: Math.round(clamp(this.state.x - viewportWidth / 2, a.x, a.x + a.width - viewportWidth)), y: Math.round(this.state.y), width: Math.round(viewportWidth), height: Math.round(viewportHeight) },
       fullWidth: Math.min(this.target.w * scale, a.width), fullHeight: Math.min(this.target.h * scale, a.height), offset: -motion.y, scale,

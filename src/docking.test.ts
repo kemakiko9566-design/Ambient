@@ -42,6 +42,7 @@ describe('water-drop docking', () => {
       tick(); const f = current(), m = f.motion!;
       if (m.width < 150) { drop = true; expect(m.content).toBe(0); }
       if (m.ripple > .1 && m.ripple < .99) { ripple = true; expect(m.y).toBeLessThan(0); }
+      if (Math.sin(Math.PI * m.ripple) > .08) expect(f.rect.width).toBeGreaterThanOrEqual(Math.floor(28 + 102 * m.ripple));
       if (m.handle > .1) expect(m.silhouette).toBeLessThan(.5);
       expect(f.rect.y).toBe(0); expect(f.rect.height).toBeGreaterThanOrEqual(5);
     }
